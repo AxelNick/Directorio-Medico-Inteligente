@@ -33,6 +33,19 @@ try {
   assert.equal(saved.biografia, 'Texto ficticio actualizado')
   assert.deepEqual((await mockApi.getProfile(doctor.token)).especialidadIds, [1, 2])
 
+  assert.equal(profile.estadoPerfil, 'APROBADO')
+  const input = {
+    nombres: saved.nombres, apellidos: saved.apellidos, biografia: saved.biografia,
+    aniosExperiencia: saved.aniosExperiencia, colegiatura: saved.colegiatura, especialidadIds: saved.especialidadIds,
+  }
+  const withContact = await mockApi.updateProfile(doctor.token, { ...input, contacto: '+51 1 555 0000' })
+  assert.equal(withContact.contacto, '+51 1 555 0000')
+  assert.equal(withContact.estadoPerfil, 'APROBADO', 'cambiar solo el contacto no devuelve el perfil a revisión')
+  await assert.rejects(mockApi.updateProfile(doctor.token, { ...input, contacto: 'x'.repeat(121) }), { status: 400 })
+  const renamed = await mockApi.updateProfile(doctor.token, { ...input, nombres: 'Otro Nombre', contacto: null })
+  assert.equal(renamed.estadoPerfil, 'PENDIENTE_REVISION', 'cambiar el nombre devuelve el perfil a revisión')
+  assert.equal(renamed.contacto, null)
+
   const center = await mockApi.createCenter(doctor.token, { nombre: 'Sede de prueba', direccion: 'Av. Ficticia 20', ciudad: 'Lima' })
   assert.equal((await mockApi.listCenters(doctor.token)).length, 2)
   await mockApi.updateCenter(doctor.token, center.id, { nombre: 'Sede editada', direccion: 'Av. Ficticia 20', ciudad: 'Lima' })
@@ -87,6 +100,8 @@ try {
   const detail = await mockApi.getDoctorDetail(105)
   assert.equal(detail.estadoColegiatura, 'VERIFICADA')
   assert.ok(!JSON.stringify(detail).includes('@'), 'la ficha pública no expone correos')
+  assert.equal((await mockApi.getDoctorDetail(101)).contacto, '+51 1 555 0100')
+  assert.equal((await mockApi.getDoctorDetail(103)).contacto, null)
 
   await assert.rejects(mockApi.createReview(doctor.token, 105, { puntuacion: 5, comentario: '' }), { status: 403 })
   await assert.rejects(mockApi.createReview(patient.token, 105, { puntuacion: 6, comentario: '' }), { status: 400 })
@@ -205,6 +220,8 @@ try {
   assert.deepEqual(calls.at(-1), { url: '/api/api/v1/admin/resenas/3', method: 'PATCH', auth: 'Bearer tok', body: '{"estado":"OCULTA"}' })
   await api.getMyReputation('tok', 1, 5)
   assert.deepEqual(calls.at(-1), { url: '/api/api/v1/medicos/me/reputacion?page=1&size=5', method: 'GET', auth: 'Bearer tok', body: undefined })
+  await api.updateProfile('tok', { ...input, contacto: null })
+  assert.deepEqual(calls.at(-1), { url: '/api/medicos/me/perfil', method: 'PUT', auth: 'Bearer tok', body: JSON.stringify({ ...input, contacto: null }) })
   respond = () => new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } })
   await assert.rejects(api.listAdminAudit('tok'), { status: 502 })
   respond = () => new Response(JSON.stringify({}), { status: 403, headers: { 'Content-Type': 'application/json' } })

@@ -17,7 +17,13 @@ export interface MedicalProfile {
   colegiatura: string
   estadoColegiatura: 'PENDIENTE_VERIFICACION' | 'VERIFICADA' | 'RECHAZADA'
   especialidadIds: number[]
+  /** Lo define el servidor al moderar; el médico solo lo consulta. */
+  estadoPerfil?: DoctorProfileStatus
+  contacto?: string | null
 }
+
+/** Campos que el médico puede enviar al actualizar su perfil. */
+export type ProfileInput = Omit<MedicalProfile, 'fotoUrl' | 'estadoColegiatura' | 'estadoPerfil'>
 
 export interface Specialty { id: number; nombre: string; habilitada: boolean }
 export interface CareCenter { id: number; nombre: string; direccion: string; ciudad: string }
@@ -50,6 +56,7 @@ export interface DoctorDetail extends DoctorSummary {
   biografia: string
   aniosExperiencia: number | null
   centros: CareCenter[]
+  contacto?: string | null
 }
 
 /** Los filtros se serializan como query params; el backend ejecuta la búsqueda y calcula el promedio. */
@@ -215,7 +222,7 @@ export const api = {
     }
   },
   getProfile: (token: string) => request<MedicalProfile>('/medicos/me/perfil', {}, token),
-  updateProfile: (token: string, value: Omit<MedicalProfile, 'fotoUrl' | 'estadoColegiatura'>) =>
+  updateProfile: (token: string, value: ProfileInput) =>
     request<MedicalProfile>('/medicos/me/perfil', { method: 'PUT', body: json(value) }, token),
   uploadPhoto: (token: string, file: File) => {
     const body = new FormData()
