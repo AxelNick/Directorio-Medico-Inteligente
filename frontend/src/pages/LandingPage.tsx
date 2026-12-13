@@ -1,14 +1,31 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Brand, SiteHeader } from '../components/SiteHeader'
 import { Icon } from '../components/Icons'
+import type { Specialty } from '../data/api'
+import { service } from '../data/service'
 
-const specialties = [
-  { title: 'Medicina general', note: 'Un punto de partida para tu atención', icon: 'stethoscope' as const, color: 'mint' },
-  { title: 'Cardiología', note: 'Salud del corazón y circulación', icon: 'heart' as const, color: 'rose' },
-  { title: 'Pediatría', note: 'Cuidado de niñas, niños y adolescentes', icon: 'user' as const, color: 'blue' },
-  { title: 'Medicina interna', note: 'Atención integral para personas adultas', icon: 'shield' as const, color: 'amber' },
-]
+const looks = [
+  { icon: 'stethoscope', color: 'mint' },
+  { icon: 'heart', color: 'rose' },
+  { icon: 'user', color: 'blue' },
+  { icon: 'shield', color: 'amber' },
+] as const
+
+const MAX_SPECIALTIES = 8
 
 export function LandingPage() {
+  const [specialties, setSpecialties] = useState<Specialty[]>([])
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+
+  useEffect(() => {
+    let active = true
+    service.listSpecialties()
+      .then((items) => { if (active) { setSpecialties(items.filter((item) => item.habilitada)); setStatus('ready') } })
+      .catch(() => { if (active) setStatus('error') })
+    return () => { active = false }
+  }, [])
+
   return (
     <>
       <a className="skip-link" href="#contenido">Saltar al contenido</a>
@@ -26,19 +43,22 @@ export function LandingPage() {
                 Encontrar atención empieza por <span className="text-[#0F8B8D]">encontrar claridad.</span>
               </h1>
               <p className="mt-7 max-w-[520px] text-[16px] leading-7 text-[#536a7a] sm:text-[18px] sm:leading-8">
-                Un espacio para conocer especialidades y, próximamente, descubrir profesionales de salud según lo que necesitas.
+                Busca médicos por nombre, especialidad o ciudad, revisa su perfil y opiniones, o cuéntale al asistente cómo te sientes para saber qué especialidad consultar.
               </p>
               <div className="mt-9 flex flex-wrap items-center gap-3">
-                <a className="inline-flex min-h-12 items-center gap-3 rounded-full bg-[#1E3A5F] px-6 py-3 text-sm font-bold text-white shadow-[0_12px_28px_-13px_#1E3A5F] transition hover:-translate-y-0.5 hover:bg-[#143453] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#0F8B8D]" href="#especialidades">
-                  Conoce las especialidades <Icon name="arrow" className="h-4 w-4" />
-                </a>
+                <Link className="inline-flex min-h-12 items-center gap-3 rounded-full bg-[#1E3A5F] px-6 py-3 text-sm font-bold text-white shadow-[0_12px_28px_-13px_#1E3A5F] transition hover:-translate-y-0.5 hover:bg-[#143453] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#0F8B8D]" to="/directorio">
+                  Buscar médicos <Icon name="arrow" className="h-4 w-4" />
+                </Link>
+                <Link className="inline-flex min-h-12 items-center gap-2 rounded-full border border-[#1E3A5F] px-6 py-3 text-sm font-bold text-[#1E3A5F] transition hover:bg-[#eaf7f6] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#0F8B8D]" to="/asistente">
+                  Probar el asistente <Icon name="spark" className="h-4 w-4" />
+                </Link>
                 <a className="inline-flex min-h-12 items-center gap-2 rounded-full px-4 py-3 text-sm font-bold text-[#1E3A5F] underline decoration-[#90c8c7] decoration-2 underline-offset-4 transition hover:text-[#0F8B8D] focus-visible:outline-3 focus-visible:outline-[#0F8B8D]" href="#para-medicos">
-                  Soy profesional de salud <Icon name="arrow" className="h-4 w-4" />
+                  Soy profesional de salud
                 </a>
               </div>
               <div className="mt-12 flex max-w-[520px] items-start gap-3 border-t border-[#dce8e8] pt-6 text-[13px] leading-6 text-[#607685]">
                 <Icon name="spark" className="mt-0.5 h-5 w-5 shrink-0 text-[#0F8B8D]" />
-                <p>Estamos preparando el directorio. La búsqueda de médicos y el asistente orientativo llegarán en próximas etapas.</p>
+                <p>El asistente solo orienta hacia una especialidad. No diagnostica ni reemplaza una consulta médica; ante una urgencia, acude a un centro de salud.</p>
               </div>
             </div>
             <HeroIllustration />
@@ -59,32 +79,37 @@ export function LandingPage() {
               <p className="eyebrow">EXPLORA POR ESPECIALIDAD</p>
               <h2 id="specialty-title" className="mt-3 max-w-[690px] text-[clamp(2rem,4vw,3.4rem)] leading-[1.12] font-bold tracking-[-.05em] text-[#173454]">Cada necesidad merece un buen punto de partida.</h2>
             </div>
-            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[#eaf7f6] px-4 py-2 text-xs font-bold text-[#087c7d]"><Icon name="clock" className="h-4 w-4" /> Especialidades ilustrativas</span>
+            <Link to="/directorio" className="inline-flex w-fit items-center gap-2 rounded-full bg-[#eaf7f6] px-4 py-2 text-xs font-bold text-[#087c7d] hover:bg-[#d9f0ee] focus-visible:outline-3 focus-visible:outline-[#0F8B8D]">Ver todo el directorio <Icon name="arrow" className="h-4 w-4" /></Link>
           </div>
-          <p className="mt-4 max-w-[670px] text-[15px] leading-7 text-[#667d8b]">Estas categorías ilustran cómo podrás explorar el directorio. La búsqueda pública forma parte de otra etapa.</p>
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {specialties.map((item) => (
-              <article key={item.title} className="specialty-card group rounded-[24px] border border-[#e1ecee] bg-white p-6 shadow-[0_18px_50px_-38px_#173454]">
-                <span className={`specialty-icon specialty-${item.color}`}><Icon name={item.icon} className="h-7 w-7" /></span>
-                <h3 className="mt-9 text-[19px] font-bold tracking-tight text-[#173454]">{item.title}</h3>
-                <p className="mt-2 min-h-[48px] text-[13px] leading-6 text-[#637986]">{item.note}</p>
-                <div className="mt-7 flex items-center justify-between border-t border-[#e9f0f1] pt-5 text-[12px] font-bold text-[#0F8B8D]">
-                  <span>Próximamente</span><Icon name="arrow" className="h-4 w-4" />
-                </div>
-              </article>
-            ))}
-          </div>
+          <p className="mt-4 max-w-[670px] text-[15px] leading-7 text-[#667d8b]">Elige una especialidad y mira los médicos con perfil aprobado y colegiatura verificada.</p>
+          {status === 'loading' && <p role="status" className="mt-10 text-sm text-[#667d8b]">Cargando especialidades…</p>}
+          {status === 'error' && <p role="status" className="mt-10 rounded-2xl bg-[#f2f8f8] p-5 text-sm text-[#617986]">No pudimos cargar las especialidades. Puedes <Link to="/directorio" className="font-bold underline">buscar directamente en el directorio</Link>.</p>}
+          {status === 'ready' && specialties.length === 0 && <p role="status" className="mt-10 rounded-2xl bg-[#f2f8f8] p-5 text-sm text-[#617986]">Todavía no hay especialidades publicadas.</p>}
+          {specialties.length > 0 && <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {specialties.slice(0, MAX_SPECIALTIES).map((item, index) => {
+              const look = looks[index % looks.length]
+              return (
+                <Link key={item.id} to={`/directorio?especialidadId=${item.id}`} className="specialty-card group block rounded-[24px] border border-[#e1ecee] bg-white p-6 shadow-[0_18px_50px_-38px_#173454] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#0F8B8D]">
+                  <span className={`specialty-icon specialty-${look.color}`}><Icon name={look.icon} className="h-7 w-7" /></span>
+                  <h3 className="mt-9 text-[19px] font-bold tracking-tight text-[#173454]">{item.nombre}</h3>
+                  <div className="mt-7 flex items-center justify-between border-t border-[#e9f0f1] pt-5 text-[12px] font-bold text-[#0F8B8D]">
+                    <span>Ver médicos</span><Icon name="arrow" className="h-4 w-4" />
+                  </div>
+                </Link>
+              )
+            })}
+          </div>}
         </section>
 
         <section id="como-funciona" className="scroll-mt-20 bg-[#edf7f6] py-20 lg:py-24" aria-labelledby="steps-title">
           <div className="mx-auto max-w-[1240px] px-5 lg:px-8">
             <p className="eyebrow">UNA EXPERIENCIA MÁS SIMPLE</p>
             <h2 id="steps-title" className="mt-3 max-w-[660px] text-[clamp(2rem,4vw,3.4rem)] leading-[1.12] font-bold tracking-[-.05em] text-[#173454]">Un camino claro para encontrar a quién consultar.</h2>
-            <p className="mt-4 max-w-[700px] text-[15px] leading-7 text-[#5a7280]">Así está prevista la experiencia del directorio. Sus funciones se habilitarán de forma gradual en los siguientes sprints.</p>
+            <p className="mt-4 max-w-[700px] text-[15px] leading-7 text-[#5a7280]">Tres pasos para llegar al profesional que necesitas.</p>
             <div className="mt-11 grid gap-5 md:grid-cols-3">
-              <Step number="01" icon="search" title="Explora" description="Busca por nombre, especialidad, ubicación o colegiatura cuando se habilite el directorio." />
-              <Step number="02" icon="file" title="Conoce su perfil" description="Consulta la trayectoria y el estado de verificación informado para cada profesional." />
-              <Step number="03" icon="heart" title="Decide con confianza" description="Compara información relevante antes de elegir cómo continuar." />
+              <Step number="01" icon="search" title="Explora" description="Busca por nombre, especialidad, ciudad o colegiatura, o filtra por calificación mínima." />
+              <Step number="02" icon="file" title="Conoce su perfil" description="Consulta la trayectoria, los centros de atención y las opiniones de otros pacientes." />
+              <Step number="03" icon="heart" title="Decide con confianza" description="Compara la información publicada y elige a quién consultar." />
             </div>
           </div>
         </section>
@@ -103,7 +128,7 @@ export function LandingPage() {
                 <div className="flex items-center gap-3 border-b border-[#e5eeee] pb-5"><div className="h-12 w-12 rounded-full bg-[#d8efec]" /><div className="space-y-2"><div className="h-3 w-28 rounded-full bg-[#d9e8e8]" /><div className="h-2 w-20 rounded-full bg-[#e9f0f1]" /></div></div>
                 <div className="mt-5 flex flex-wrap gap-2"><span className="rounded-full bg-[#e9f8f6] px-3 py-2 text-[11px] font-bold text-[#0F8B8D]">Perfil profesional</span><span className="rounded-full bg-[#edf3f7] px-3 py-2 text-[11px] font-bold text-[#5b7283]">Especialidades</span></div>
                 <div className="mt-6 h-2 w-full rounded-full bg-[#e9f0f1]" /><div className="mt-2 h-2 w-4/5 rounded-full bg-[#e9f0f1]" /><div className="mt-2 h-2 w-2/3 rounded-full bg-[#e9f0f1]" />
-                <p className="mt-6 border-t border-[#e5eeee] pt-4 text-[11px] font-semibold text-[#6a8290]">Vista conceptual del futuro perfil</p>
+                <p className="mt-6 border-t border-[#e5eeee] pt-4 text-[11px] font-semibold text-[#6a8290]">Vista ilustrativa del perfil</p>
               </div>
             </div>
           </div>
@@ -146,7 +171,7 @@ function HeroIllustration() {
           <div className="flex items-center gap-3 rounded-xl border border-[#e7eff0] px-3 py-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#e7f6f4] text-[#0F8B8D]"><Icon name="stethoscope" className="h-5 w-5" /></span><span className="text-xs font-bold text-[#36536c]">Medicina general</span><Icon name="arrow" className="ml-auto h-4 w-4 text-[#86b6b5]" /></div>
           <div className="flex items-center gap-3 rounded-xl border border-[#e7eff0] px-3 py-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#fbeceb] text-[#d17977]"><Icon name="heart" className="h-5 w-5" /></span><span className="text-xs font-bold text-[#36536c]">Cardiología</span><Icon name="arrow" className="ml-auto h-4 w-4 text-[#86b6b5]" /></div>
         </div>
-        <p className="mt-6 text-center text-[10px] font-semibold text-[#9baeb5]">Vista ilustrativa · búsqueda aún no disponible</p>
+        <p className="mt-6 text-center text-[10px] font-semibold text-[#9baeb5]">Vista ilustrativa</p>
       </div>
       <div className="absolute right-[1%] top-[18%] z-20 hidden rotate-[6deg] items-center gap-2 rounded-2xl border border-[#e9f1f1] bg-white px-4 py-3 text-xs font-bold text-[#36536c] shadow-[0_15px_40px_-25px_#1E3A5F] sm:flex"><Icon name="pin" className="h-4 w-4 text-[#0F8B8D]" /> Cerca de ti</div>
     </div>
