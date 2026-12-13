@@ -4,7 +4,7 @@ import { ApiError, backendAssetUrl, type DoctorDetail } from '../data/api'
 import { service, isDemoMode } from '../data/service'
 import { AppShell, Notice, secondaryClass } from '../components/AppShell'
 import { useSession } from '../session/SessionContext'
-import { doctorInitials, doctorName } from '../components/directorio/doctorUtils'
+import { contactHref, doctorInitials, doctorName } from '../components/directorio/doctorUtils'
 import { StarRating, formatRating } from '../components/resenas/StarRating'
 import { ReviewList } from '../components/resenas/ReviewList'
 import { ReviewForm } from '../components/resenas/ReviewForm'
@@ -66,6 +66,7 @@ export function DoctorDetailPage() {
           <h3 className="mt-6 text-sm font-bold uppercase tracking-wide text-[#0F8B8D]">Acerca del profesional</h3>
           <p className="mt-2 whitespace-pre-line text-sm leading-7 text-[#47606e]">{doctor.biografia || 'El profesional todavía no agregó una biografía.'}</p>
           <p className="mt-4 text-sm text-[#47606e]"><strong className="text-[#173454]">Experiencia:</strong> {doctor.aniosExperiencia === null ? 'No indicada' : `${doctor.aniosExperiencia} ${doctor.aniosExperiencia === 1 ? 'año' : 'años'}`}</p>
+          {doctor.contacto && <p className="mt-2 text-sm text-[#47606e]"><strong className="text-[#173454]">Contacto:</strong> {contactHref(doctor.contacto) ? <a href={contactHref(doctor.contacto)!} className="font-bold text-[#0F8B8D] underline underline-offset-4">{doctor.contacto}</a> : doctor.contacto}</p>}
         </section>
         <section className={card} aria-labelledby="centros-title">
           <h2 id="centros-title" className="text-xl font-bold text-[#173454]">Centros de atención</h2>

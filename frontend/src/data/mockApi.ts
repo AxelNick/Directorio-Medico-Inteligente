@@ -1,7 +1,7 @@
 import {
   ApiError, type AdminDoctor, type AdminReview, type AdminUser, type CareCenter, type DoctorDetail,
   type DoctorProfileStatus, type DoctorSearchFilters, type DoctorSummary, type LicenseStatus, type MedicalProfile,
-  type PageResponse, type Review, type ReviewInput, type ReviewPage, type ReviewStatus, type Role, type Session,
+  type PageResponse, type ProfileInput, type Review, type ReviewInput, type ReviewPage, type ReviewStatus, type Role, type Session,
   type Specialty, type TriageResponse,
 } from './api'
 import { createMockAuditRepository } from '../demo/mockAuditRepository'
@@ -42,6 +42,8 @@ function initialStore(): DemoStore {
         colegiatura: 'CMP-DEMO-001',
         estadoColegiatura: 'PENDIENTE_VERIFICACION',
         especialidadIds: [1],
+        estadoPerfil: 'APROBADO',
+        contacto: null,
       },
     },
     centers: { 'medico.demo@prueba.local': [{ id: 1, nombre: 'Centro de prueba', direccion: 'Av. Ejemplo 100', ciudad: 'Lima' }] },
@@ -90,9 +92,10 @@ function profileFor(token: string) {
 }
 
 // ---- Directorio, triage y reseñas (Sprints 3 a 5): médicos y opiniones inventados, solo en memoria. ----
-interface DemoDoctor { id: number; nombres: string; apellidos: string; colegiatura: string; especialidadIds: number[]; biografia: string; aniosExperiencia: number; centros: CareCenter[] }
+interface DemoDoctor { id: number; nombres: string; apellidos: string; colegiatura: string; especialidadIds: number[]; biografia: string; aniosExperiencia: number; centros: CareCenter[]; contacto: string | null }
 interface DemoReview extends Review { medicoId: number; paciente: string }
 
+const MAX_CONTACT = 120
 const DEMO_NAMES = ['Ana María', 'Luis Fernando', 'Carla', 'Jorge', 'Rosa', 'Miguel', 'Lucía', 'Pedro', 'Elena', 'Diego', 'Marta', 'Raúl']
 const DEMO_SURNAMES = ['Demo Quispe', 'Prueba Rojas', 'Ficticia Mendoza', 'Simulado Paredes', 'Ejemplo Valdivia', 'Muestra Salazar', 'Modelo Cárdenas', 'Piloto Huamán', 'Ficticio Torres', 'Demo Vargas', 'Prueba Ccori', 'Ejemplo Rivas']
 const DEMO_CITIES = ['Lima', 'Arequipa', 'Cusco', 'Lima', 'Trujillo', 'Lima']
@@ -102,6 +105,7 @@ const DEMO_DOCTORS: DemoDoctor[] = DEMO_NAMES.map((nombres, index) => ({
   biografia: 'Perfil ficticio para revisar la ficha pública. Ninguna persona real corresponde a estos datos.',
   aniosExperiencia: 3 + ((index * 7) % 20),
   centros: [{ id: 200 + index, nombre: `Centro de prueba ${index + 1}`, direccion: `Av. Ejemplo ${100 + index * 10}`, ciudad: DEMO_CITIES[index % DEMO_CITIES.length] }],
+  contacto: index % 3 === 2 ? null : `+51 1 555 0${100 + index}`,
 }))
 
 const seedReview = (medicoId: number, puntuacion: number, day: number): DemoReview => ({
@@ -123,6 +127,7 @@ const PENDING_DOCTORS: DemoDoctor[] = ['Sofía', 'Andrés', 'Paula'].map((nombre
   biografia: 'Perfil ficticio pendiente de revisión. Ninguna persona real corresponde a estos datos.',
   aniosExperiencia: 2 + index,
   centros: [{ id: 300 + index, nombre: `Centro pendiente ${index + 1}`, direccion: `Av. Ejemplo ${500 + index * 10}`, ciudad: DEMO_CITIES[index] }],
+  contacto: null,
 }))
 const ALL_DOCTORS = [...DEMO_DOCTORS, ...PENDING_DOCTORS]
 const PROFILE_STATUSES: DoctorProfileStatus[] = ['PENDIENTE_REVISION', 'APROBADO', 'SUSPENDIDO', 'DESHABILITADO']
@@ -246,15 +251,24 @@ export const mockApi = {
     registered.set(username, { password, rol: 'ROLE_PACIENTE' })
   },
   async getProfile(token: string) { await pause(); return copy(profileFor(token)) },
-  async updateProfile(token: string, value: Omit<MedicalProfile, 'fotoUrl' | 'estadoColegiatura'>) {
+  async updateProfile(token: string, value: ProfileInput) {
     await pause()
     const username = userFromToken(token, 'ROLE_MEDICO')
     const s = store()
     if (Object.entries(s.profiles).some(([user, item]) => user !== username && item.colegiatura.toLowerCase() === value.colegiatura.toLowerCase())) throw new ApiError(409, 'Esa colegiatura ya está registrada.')
     if (value.especialidadIds.some((id) => !s.specialties.some((item) => item.id === id && item.habilitada))) throw new ApiError(400, 'Selecciona solo especialidades activas.')
-    s.profiles[username] = { ...s.profiles[username], ...copy(value) }
+    if ((value.contacto ?? '').length > MAX_CONTACT) throw new ApiError(400, `El contacto admite hasta ${MAX_CONTACT} caracteres.`)
+    const before = s.profiles[username]
+    const differs = (current: string | null | undefined, sent: string | null | undefined) => sent !== undefined && (current ?? '') !== (sent ?? '')
+    const identityChanged = differs(before.nombres, value.nombres) || differs(before.apellidos, value.apellidos)
+    const licenseChanged = before.colegiatura.toLowerCase() !== value.colegiatura.toLowerCase()
+    const next: MedicalProfile = { ...before, ...copy(value) }
+    // Regla de moderación: un perfil aprobado vuelve a revisión si cambia la identidad o la colegiatura.
+    if (before.estadoPerfil === 'APROBADO' && (identityChanged || licenseChanged)) next.estadoPerfil = 'PENDIENTE_REVISION'
+    if (licenseChanged) next.estadoColegiatura = 'PENDIENTE_VERIFICACION'
+    s.profiles[username] = next
     save()
-    return copy(s.profiles[username])
+    return copy(next)
   },
   async uploadPhoto(token: string, file: File) {
     await pause()
@@ -332,7 +346,7 @@ export const mockApi = {
   async getDoctorDetail(id: number): Promise<DoctorDetail> {
     await pause()
     const doctor = demoDoctor(id)
-    return { ...toSummary(doctor), biografia: doctor.biografia, aniosExperiencia: doctor.aniosExperiencia, centros: copy(doctor.centros) }
+    return { ...toSummary(doctor), biografia: doctor.biografia, aniosExperiencia: doctor.aniosExperiencia, centros: copy(doctor.centros), contacto: doctor.contacto }
   },
 
   // Sustituto aislado del backend: la lógica de emergencia/fallback real vive en el servidor (Integrantes 1 y 3).

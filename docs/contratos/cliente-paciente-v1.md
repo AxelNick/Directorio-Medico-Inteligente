@@ -59,6 +59,17 @@ Los endpoints anteriores (`/auth/**`, `/medicos/me/**`, `/especialidades`, `/adm
 
 El formulario valida de forma local solo para ayudar a la persona; el servidor sigue siendo la única barrera de la regla «una reseña por paciente y médico». Las reseñas no exponen datos del paciente.
 
+## Estado del perfil y contacto público (propuesta)
+
+El frontend espera dos campos opcionales que el backend aún debe confirmar (tareas 9 y 10 del reparto):
+
+| Campo | Dónde | Detalle |
+| --- | --- | --- |
+| `estadoPerfil` | `GET/PUT /medicos/me/perfil` | `PENDIENTE_REVISION`, `APROBADO`, `SUSPENDIDO` o `DESHABILITADO`. Solo lectura: lo define la moderación. Si cambian los nombres, los apellidos o la colegiatura de un perfil aprobado, el servidor lo devuelve a `PENDIENTE_REVISION`. |
+| `contacto` | `PUT /medicos/me/perfil`, `GET /medicos/me/perfil` y ficha pública | Texto opcional de hasta 120 caracteres (teléfono o correo profesional). Se envía `null` para borrarlo. |
+
+Si el backend no devuelve `estadoPerfil`, la pantalla del médico no muestra la insignia. En la demo, `mockApi.ts` aplica la misma regla de vuelta a revisión.
+
 ## Auditoría (corrección Sprint 1)
 
 `api.listAdminAudit(token, page, size)` consume la ruta real actual `GET /admin/auditoria?page=&size=` (ver [auditoría v1](auditoria-v1.md)); la ruta está en la constante `ADMIN_AUDIT_PATH` para moverla a `/api/v1/admin/auditoria` si backend la migra. Respeta `page` desde 0, acota `size` a 1–100 y rechaza una respuesta sin `items`/`total`.
