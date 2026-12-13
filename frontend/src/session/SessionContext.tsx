@@ -9,7 +9,7 @@ interface SessionContextValue {
   logout: () => void
 }
 
-const SessionContext = createContext<SessionContextValue | null>(null)
+export const SessionContext = createContext<SessionContextValue | null>(null)
 const SESSION_KEY = 'directorio-medico-session-v1'
 
 export function SessionProvider({ children }: { children: ReactNode }) {
