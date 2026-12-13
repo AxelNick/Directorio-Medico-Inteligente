@@ -8,6 +8,7 @@
     "dev:api": "vite --mode api",
     "build": "tsc --noEmit && vite build",
     "lint": "eslint .",
+    "test": "vitest run",
     "test:demo": "node scripts/verify-demo.mjs",
     "test:api": "node scripts/verify-api.mjs",
     "test:browser": "playwright test",

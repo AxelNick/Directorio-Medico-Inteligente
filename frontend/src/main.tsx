@@ -1,6 +1,6 @@
 import { StrictMode, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { LandingPage } from './pages/LandingPage'
 import { AuthPage } from './pages/AuthPage'
 import { DoctorPage } from './pages/DoctorPage'
@@ -14,9 +14,8 @@ import { PatientPage } from './pages/PatientPage'
 import { DirectoryPage } from './pages/DirectoryPage'
 import { DoctorDetailPage } from './pages/DoctorDetailPage'
 import { AsistentePage } from './pages/AsistentePage'
-import { SessionProvider, useSession } from './session/SessionContext'
-import { rolePath } from './session/roles'
-import type { Role } from './data/api'
+import { SessionProvider } from './session/SessionContext'
+import { Protected } from './session/Protected'
 import './styles.css'
 
 const root = document.getElementById('root')
@@ -50,12 +49,4 @@ function ScrollToTop() {
   const { pathname } = useLocation()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   return null
-}
-
-function Protected({ role, children }: { role: Role; children: React.ReactNode }) {
-  const { session, restoring } = useSession()
-  if (restoring) return <main className="grid min-h-screen place-items-center bg-[#f4f9f9] text-[#173454]" role="status">Restaurando sesión…</main>
-  if (!session) return <Navigate to="/ingresar" replace />
-  if (session.rol !== role) return <Navigate to={rolePath(session.rol)} replace />
-  return children
 }
