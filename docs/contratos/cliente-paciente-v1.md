@@ -48,7 +48,7 @@ Los endpoints anteriores (`/auth/**`, `/medicos/me/**`, `/especialidades`, `/adm
 - `emergencia: true` → el cliente muestra la alerta y **no** enlaza al directorio. `fallback: true` → el cliente informa que el asistente no está disponible y ofrece «Buscar manualmente». `especialidad` y `orientacion` admiten `null`.
 - `fallback: true` puede traer `especialidad` cuando la consulta permite identificarla aunque el proveedor falle; «Buscar manualmente» abre entonces el directorio filtrado. `fallback: false` con `especialidad: null` significa que el asistente respondió pero no hubo coincidencia: el cliente no lo presenta como asistente no disponible.
 - El cliente no reinterpreta síntomas, no guarda el texto y no lo escribe en consola. Si el contrato exigiera sesión, `api.triage(mensaje, token)` ya acepta el token.
-- Errores: `400` mensaje vacío o demasiado largo; `5xx`/red se muestran como «Buscar manualmente».
+- Errores: `400` mensaje vacío o demasiado largo; `429` si el cliente supera el límite de consultas (cabecera `Retry-After`); `5xx`/red se muestran como «Buscar manualmente».
 - La sugerencia enlaza a `/directorio?especialidadId=<id>`.
 
 ## Reseñas (Sprint 5)
