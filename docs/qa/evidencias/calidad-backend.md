@@ -1,0 +1,119 @@
+# Calidad del backend: cobertura JaCoCo y análisis Sonar
+
+Responsable: Ariel. Este documento reúne la configuración, cómo reproducir los reportes y los resultados. El análisis definitivo se repite sobre el commit de `main` que se entregue.
+
+## 1. Cobertura JaCoCo
+
+### Cómo generarla
+
+```
+cd backend
+./mvnw -B clean verify
+```
+
+La fase `verify` ejecuta las pruebas, genera el reporte y comprueba el umbral configurado en `backend/pom.xml`: cobertura de líneas del proyecto **superior al 50 %** (`minimum` 0.500001). Si no se alcanza, el build falla.
+
+| Reporte | Ruta |
+|---|---|
+| HTML | `backend/target/site/jacoco/index.html` |
+| XML (lo importa Sonar) | `backend/target/site/jacoco/jacoco.xml` |
+| CSV | `backend/target/site/jacoco/jacoco.csv` |
+
+`target/` no se versiona. En GitHub, el workflow `Calidad del backend (JaCoCo y Sonar)` publica el reporte HTML/XML como artefacto `jacoco-backend` en cada ejecución.
+
+### Línea base (`main`, commit `63deab4`, 15/12/2026)
+
+51 pruebas, 0 fallos. Umbral cumplido.
+
+| Paquete | Líneas cubiertas | Líneas totales | Cobertura |
+|---|---:|---:|---:|
+| `adapter` | 36 | 41 | 87,8 % |
+| `aspect` | 31 | 90 | 34,4 % |
+| `config` | 45 | 52 | 86,5 % |
+| `controller` | 48 | 99 | 48,5 % |
+| `dto` | 88 | 93 | 94,6 % |
+| `entity` | 112 | 117 | 95,7 % |
+| `event` | 2 | 2 | 100,0 % |
+| `exception` | 14 | 28 | 50,0 % |
+| `factory` | 8 | 17 | 47,1 % |
+| `repository` | 5 | 38 | 13,2 % |
+| `security` | 73 | 85 | 85,9 % |
+| `service` | 363 | 536 | 67,7 % |
+| (raíz) | 1 | 3 | 33,3 % |
+| **Total** | **826** | **1201** | **68,8 %** |
+
+Ramas cubiertas: 143 de 425 (33,6 %).
+
+### Evolución con las tareas 1 a 4
+
+Medido localmente con `./mvnw -B clean verify` sobre cada rama del bloque de Ariel:
+
+| Estado | Pruebas | Cobertura de líneas |
+|---|---:|---:|
+| `main` (línea base) | 51 | 68,83 % |
+| + tareas 1 y 2 (PR #26) | 62 | 70,00 % |
+| + tarea 3 (PR #27) | 68 | 70,95 % |
+| + tarea 4 (PR #28) | 92 | 74,13 % |
+
+### Resultado final
+
+Pendiente: repetir sobre el commit de entrega de `main` y registrar aquí commit, número de pruebas y cobertura.
+
+## 2. Análisis Sonar
+
+Se usa SonarQube Cloud (`https://sonarcloud.io`), gratuito para repositorios públicos, con el SonarScanner para Maven. El alcance es el backend (`backend/src/main/java`); la cobertura se importa del XML de JaCoCo mediante `sonar.coverage.jacoco.xmlReportPaths`.
+
+### Configuración en el repositorio
+
+- `backend/pom.xml`: propiedades `sonar.*` y versión fija de `sonar-maven-plugin`. La organización y la clave del proyecto se leen de las variables de entorno `SONAR_ORGANIZATION` y `SONAR_PROJECT_KEY`.
+- `.github/workflows/sonar.yml`: ejecuta `verify`, publica el reporte de JaCoCo y, si existe el secreto `SONAR_TOKEN`, envía el análisis.
+- El token **nunca** se escribe en el repositorio: solo vive como secreto de GitHub o como variable de entorno local.
+
+### Puesta en marcha (una sola vez)
+
+1. Entrar a SonarQube Cloud con la cuenta de GitHub y crear o elegir una organización.
+2. Crear el proyecto para este repositorio y anotar la clave de la organización y la clave del proyecto.
+3. En el proyecto, *Administration → Analysis Method*: desactivar **Automatic Analysis**. Es incompatible con el análisis desde CI y, además, no importa la cobertura.
+4. En *My Account → Security*, generar un token.
+5. En GitHub, *Settings → Secrets and variables → Actions* del repositorio:
+   - secreto `SONAR_TOKEN`;
+   - variables `SONAR_ORGANIZATION` y `SONAR_PROJECT_KEY`.
+
+Los pasos 2 y 5 requieren permisos de administración sobre el repositorio.
+
+### Ejecución local
+
+PowerShell, desde `backend/`:
+
+```powershell
+$env:SONAR_TOKEN = "<token>"
+$env:SONAR_ORGANIZATION = "<organización>"
+$env:SONAR_PROJECT_KEY = "<clave-del-proyecto>"
+./mvnw.cmd -B clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+```
+
+`verify` debe ir antes de `sonar` en el mismo comando para que exista `jacoco.xml`.
+
+### Resultados
+
+Pendiente: aún no se ha ejecutado ningún análisis porque faltan el proyecto y el token. Al ejecutarlo, completar:
+
+| Dato | Análisis inicial | Análisis definitivo (`main` de entrega) |
+|---|---|---|
+| Fecha y commit | | |
+| Enlace al panel | | |
+| Quality Gate | | |
+| Cobertura importada | | |
+| Bugs | | |
+| Vulnerabilidades | | |
+| Security hotspots | | |
+| Code smells | | |
+| Duplicación | | |
+
+### Hallazgos y correcciones
+
+Cada responsable corrige los hallazgos de su módulo; Ariel atiende los del backend público (triage, directorio y reputación).
+
+| Hallazgo | Severidad | Archivo | Responsable | Estado |
+|---|---|---|---|---|
+| | | | | |

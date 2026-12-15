@@ -13,6 +13,14 @@
     <version>0.0.1-SNAPSHOT</version>
     <properties>
         <java.version>25</java.version>
+        <!-- Análisis Sonar (SonarQube Cloud). La organización, la clave del proyecto y el token
+             llegan por variables de entorno: SONAR_ORGANIZATION, SONAR_PROJECT_KEY y SONAR_TOKEN.
+             El token nunca se escribe en el repositorio. -->
+        <sonar.host.url>https://sonarcloud.io</sonar.host.url>
+        <sonar.organization>${env.SONAR_ORGANIZATION}</sonar.organization>
+        <sonar.projectKey>${env.SONAR_PROJECT_KEY}</sonar.projectKey>
+        <sonar.projectName>Directorio Médico Inteligente - backend</sonar.projectName>
+        <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
     </properties>
     <dependencies>
         <dependency>
@@ -93,6 +101,15 @@
         </dependency>
     </dependencies>
     <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.sonarsource.scanner.maven</groupId>
+                    <artifactId>sonar-maven-plugin</artifactId>
+                    <version>5.9.0.7382</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
         <plugins>
             <plugin>
                 <groupId>org.jacoco</groupId>
