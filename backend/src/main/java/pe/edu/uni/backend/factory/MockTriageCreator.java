@@ -1,23 +1,31 @@
 package pe.edu.uni.backend.factory;
 
+import pe.edu.uni.backend.adapter.GuiaSintomas;
+import pe.edu.uni.backend.adapter.ProveedorTriageException;
 import pe.edu.uni.backend.adapter.TriageProvider;
-import pe.edu.uni.backend.dto.EspecialidadRefResponse;
 
-import java.text.Normalizer;
-import java.util.Locale;
-
+/**
+ * Proveedor simulado: reconoce el nombre de la especialidad o términos asociados de {@link GuiaSintomas}.
+ * Con una frase de caída configurada, simula la indisponibilidad del proveedor para ensayos de fallback.
+ */
 public class MockTriageCreator extends TriageProviderCreator {
+    private final String fraseCaida;
+
+    public MockTriageCreator() {
+        this("");
+    }
+
+    public MockTriageCreator(String fraseCaida) {
+        this.fraseCaida = fraseCaida == null ? "" : GuiaSintomas.normalizar(fraseCaida);
+    }
+
     @Override
     public TriageProvider createProvider() {
         return (mensaje, catalogo) -> {
-            String consulta = normalizar(mensaje);
-            return catalogo.stream().filter(especialidad -> consulta.contains(normalizar(especialidad.nombre())))
-                    .findFirst().map(EspecialidadRefResponse::id);
+            if (!fraseCaida.isEmpty() && GuiaSintomas.normalizar(mensaje).contains(fraseCaida)) {
+                throw new ProveedorTriageException("simulado_no_disponible");
+            }
+            return GuiaSintomas.sugerir(mensaje, catalogo);
         };
-    }
-
-    private static String normalizar(String valor) {
-        return Normalizer.normalize(valor, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 }

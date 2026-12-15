@@ -96,6 +96,10 @@ Respuesta `200 OK`:
 
 - Cuando `EmergencyDetectionService` detecta señal de riesgo: `emergencia: true`, `fallback: false`, `especialidad: null`, sin llamar al LLM.
 - Ante desconexión, timeout, HTTP `429`, `5xx` o salida inválida, `TriageFallbackService` devuelve `emergencia: false`, `fallback: true` y orientación al directorio manual. Se usa el catálogo activo para validar cualquier especialidad propuesta.
+- Si el proveedor falla pero la consulta permite identificar una especialidad activa con las correspondencias locales (`GuiaSintomas`), el fallback la conserva: `fallback: true` con `especialidad` informada.
+- Si el proveedor responde y la consulta no corresponde a ninguna especialidad, no es una caída: `emergencia: false`, `fallback: false`, `especialidad: null` y una orientación que invita a reformular o buscar manualmente.
+- Con coincidencia, `orientacion` es un texto breve propio de la especialidad, sin diagnóstico ni receta, seguido del aviso informativo.
+- El proveedor `simulado` reconoce el nombre de la especialidad o síntomas comunes asociados. Solo para ensayos, `app.triage.simulado.frase-caida` (vacía por defecto) define una frase que simula la caída del proveedor.
 
 ---
 

@@ -218,7 +218,11 @@ assert.equal((await triage('Consulta ficticia de Cardiología')).data.especialid
 const emergencia = (await triage('Señal de ensayo: dolor torácico')).data
 assert.equal(emergencia.emergencia, true)
 assert.equal(emergencia.especialidad, null)
-assert.equal((await triage('Consulta ficticia sin especialidad')).data.fallback, true)
+// Sin coincidencia el proveedor respondió: no es fallback y no hay especialidad (búsqueda manual).
+const sinCoincidencia = (await triage('Consulta ficticia sin especialidad')).data
+assert.equal(sinCoincidencia.fallback, false)
+assert.equal(sinCoincidencia.especialidad, null)
+assert.equal((await triage('Siento palpitaciones y tengo la presión alta')).data.especialidad.id, cardio.id)
 await triage(' ', 400)
 await triage('x'.repeat(1001), 400)
 console.log('OK B-01/B-02/B-06: triage simulado, alerta, fallback y validación; cuerpo de ensayo omitido del informe')

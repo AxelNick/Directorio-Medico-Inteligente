@@ -49,6 +49,58 @@ class TriageServiceTest {
         assertThat(resultado.especialidad()).isNull();
     }
 
+    @Test
+    void fallbackConservaLaEspecialidadSiElProveedorFallaYLaConsultaLaIdentifica() {
+        prepararCatalogo();
+        when(proveedor.sugerir(anyString(), anyList())).thenThrow(new ProveedorTriageException("timeout"));
+
+        var respuesta = servicio(proveedor).orientar("Siento palpitaciones desde ayer");
+
+        assertThat(respuesta.emergencia()).isFalse();
+        assertThat(respuesta.fallback()).isTrue();
+        assertThat(respuesta.especialidad().id()).isEqualTo(2);
+        assertThat(respuesta.especialidad().nombre()).isEqualTo("Cardiología");
+        assertThat(respuesta.orientacion()).isEqualTo(TriageFallbackService.MENSAJE_FALLBACK_CON_ESPECIALIDAD);
+    }
+
+    @Test
+    void fallbackSinEspecialidadCuandoElProveedorFallaYLaConsultaNoLaIdentifica() {
+        prepararCatalogo();
+        when(proveedor.sugerir(anyString(), anyList())).thenThrow(new ProveedorTriageException("http_503"));
+
+        var respuesta = servicio(proveedor).orientar("Consulta ficticia");
+
+        assertThat(respuesta.fallback()).isTrue();
+        assertThat(respuesta.especialidad()).isNull();
+        assertThat(respuesta.orientacion()).isEqualTo(TriageFallbackService.MENSAJE_FALLBACK);
+    }
+
+    @Test
+    void sinCoincidenciaNoSeInformaComoProveedorNoDisponible() {
+        prepararCatalogo();
+        when(proveedor.sugerir(anyString(), anyList())).thenReturn(Optional.empty());
+
+        var respuesta = servicio(proveedor).orientar("Consulta ficticia");
+
+        assertThat(respuesta.emergencia()).isFalse();
+        assertThat(respuesta.fallback()).isFalse();
+        assertThat(respuesta.especialidad()).isNull();
+        assertThat(respuesta.orientacion()).isEqualTo(TriageFallbackService.MENSAJE_SIN_COINCIDENCIA)
+                .isNotEqualTo(TriageFallbackService.MENSAJE_FALLBACK)
+                .doesNotContain("no esta disponible");
+    }
+
+    @Test
+    void simuladoConFraseDeCaidaProduceFallbackConEspecialidad() {
+        prepararCatalogo();
+        var simulado = new MockTriageCreator("simular caída").createProvider();
+
+        var respuesta = servicio(simulado).orientar("Simular caida con palpitaciones");
+
+        assertThat(respuesta.fallback()).isTrue();
+        assertThat(respuesta.especialidad().id()).isEqualTo(2);
+    }
+
     private Especialidad prepararCatalogo() {
         Especialidad cardio = new Especialidad();
         cardio.setId(2);

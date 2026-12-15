@@ -1,11 +1,14 @@
 package pe.edu.uni.backend.service;
 
 import org.springframework.stereotype.Service;
+import pe.edu.uni.backend.adapter.GuiaSintomas;
 import pe.edu.uni.backend.adapter.ProveedorTriageException;
 import pe.edu.uni.backend.adapter.TriageProvider;
 import pe.edu.uni.backend.dto.EspecialidadRefResponse;
 import pe.edu.uni.backend.dto.TriageResponse;
 import pe.edu.uni.backend.repository.EspecialidadRepository;
+
+import java.util.List;
 
 @Service
 public class TriageService {
@@ -33,16 +36,26 @@ public class TriageService {
         }
         try {
             var id = proveedor.sugerir(mensaje, catalogo);
+            if (id.isEmpty()) {
+                // El proveedor respondió, pero la consulta no corresponde a ninguna especialidad del catálogo.
+                return fallback.construirSinCoincidencia();
+            }
             var especialidad = id.flatMap(especialidades::findById)
                     .filter(e -> Boolean.TRUE.equals(e.getHabilitada()))
                     .filter(e -> catalogo.stream().anyMatch(ref -> ref.id().equals(e.getId())));
             return especialidad.map(e -> new TriageResponse(false, false,
                             new EspecialidadRefResponse(e.getId(), e.getNombre()),
-                            "Puedes buscar profesionales de esta especialidad en el directorio. "
-                                    + "La orientación es informativa y no sustituye una consulta médica."))
+                            GuiaSintomas.orientacion(e.getNombre())))
                     .orElseGet(() -> fallback.construirFallback(null, "sin_especialidad_valida"));
         } catch (ProveedorTriageException e) {
-            return fallback.construirFallback(null, e.getMessage());
+            return fallback.construirFallback(sugerenciaLocal(mensaje, catalogo), e.getMessage());
         }
+    }
+
+    /** Con el proveedor caído, conserva la especialidad si la consulta permite identificarla localmente. */
+    private static EspecialidadRefResponse sugerenciaLocal(String mensaje, List<EspecialidadRefResponse> catalogo) {
+        return GuiaSintomas.sugerir(mensaje, catalogo)
+                .flatMap(id -> catalogo.stream().filter(ref -> ref.id().equals(id)).findFirst())
+                .orElse(null);
     }
 }
