@@ -15,9 +15,10 @@ public class TriageConfig {
     TriageProviderCreator triageProviderCreator(JsonMapper json,
             @Value("${app.triage.provider:simulado}") String proveedor,
             @Value("${app.triage.openai-key:}") String apiKey,
-            @Value("${app.triage.openai-model:}") String modelo) {
+            @Value("${app.triage.openai-model:}") String modelo,
+            @Value("${app.triage.simulado.frase-caida:}") String fraseCaida) {
         return switch (proveedor) {
-            case "simulado" -> new MockTriageCreator();
+            case "simulado" -> new MockTriageCreator(fraseCaida);
             case "openai" -> new ExternalTriageCreator(json, apiKey, modelo);
             default -> throw new IllegalArgumentException("Proveedor de triage desconocido");
         };
