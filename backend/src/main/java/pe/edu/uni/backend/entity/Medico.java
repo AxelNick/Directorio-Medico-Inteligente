@@ -13,7 +13,12 @@ import java.util.Set;
  */
 @Entity
 @org.hibernate.annotations.DynamicUpdate
-@Table(name = "medicos")
+@Table(name = "medicos", indexes = {
+        // Filtros del directorio público: perfil aprobado, colegiatura verificada y búsqueda por CMP.
+        @Index(name = "idx_medicos_estado_perfil", columnList = "estado_perfil"),
+        @Index(name = "idx_medicos_estado_colegiatura", columnList = "estado_colegiatura"),
+        @Index(name = "idx_medicos_colegiatura", columnList = "colegiatura")
+})
 public class Medico {
 
     @Id

@@ -25,6 +25,7 @@ public class TriageController {
     @Operation(summary = "Orienta a una especialidad activa o devuelve emergencia o búsqueda manual")
     @ApiResponse(responseCode = "200", description = "Resultado operativo, también ante un fallo del proveedor")
     @ApiResponse(responseCode = "400", description = "Mensaje de triage inválido")
+    @ApiResponse(responseCode = "429", description = "Límite de solicitudes por cliente superado; ver cabecera Retry-After")
     public ResponseEntity<TriageResponse> evaluar(@Valid @RequestBody TriageRequest datos) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(triage.orientar(datos.mensaje()));
     }

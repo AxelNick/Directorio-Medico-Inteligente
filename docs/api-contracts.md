@@ -99,6 +99,7 @@ Respuesta `200 OK`:
 - Si el proveedor falla pero la consulta permite identificar una especialidad activa con las correspondencias locales (`GuiaSintomas`), el fallback la conserva: `fallback: true` con `especialidad` informada.
 - Si el proveedor responde y la consulta no corresponde a ninguna especialidad, no es una caída: `emergencia: false`, `fallback: false`, `especialidad: null` y una orientación que invita a reformular o buscar manualmente.
 - Con coincidencia, `orientacion` es un texto breve propio de la especialidad, sin diagnóstico ni receta, seguido del aviso informativo.
+- Límite de solicitudes: cada cliente (dirección remota) admite `app.triage.rate-limit.max` consultas (30 por defecto) por ventana de `app.triage.rate-limit.window-seconds` (60). Al superarlo responde `429` con `{ "mensaje": "..." }` y la cabecera `Retry-After` en segundos. El conteo es en memoria y por instancia.
 - El proveedor `simulado` reconoce el nombre de la especialidad o síntomas comunes asociados. Solo para ensayos, `app.triage.simulado.frase-caida` (vacía por defecto) define una frase que simula la caída del proveedor.
 
 ---
