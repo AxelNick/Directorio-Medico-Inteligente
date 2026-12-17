@@ -1,5 +1,5 @@
 import {
-  ApiError, type AdminDoctor, type AdminReview, type AdminUser, type CareCenter, type DoctorDetail,
+  ApiError, type AdminDoctor, type AssistantRule, type AssistantStatus, type LlmKeyUsage, type NewAssistantRule, type RuleTestResult, type AdminReview, type AdminUser, type CareCenter, type DoctorDetail,
   type DoctorProfileStatus, type DoctorSearchFilters, type DoctorSummary, type LicenseStatus, type MedicalProfile,
   type PageResponse, type ProfileInput, type Review, type ReviewInput, type ReviewPage, type ReviewStatus, type Role, type Session,
   type Specialty, type TriageResponse,
@@ -352,7 +352,7 @@ export const mockApi = {
   },
 
   // Sustituto aislado del backend: la lógica de emergencia/fallback real vive en el servidor (Integrantes 1 y 3).
-  async triage(mensaje: string): Promise<TriageResponse> {
+  async triage(mensaje: string, token?: string): Promise<TriageResponse> {
     await new Promise((resolve) => setTimeout(resolve, 650))
     const text = plain(mensaje.trim())
     if (!text || text.length > 1000) throw new ApiError(400, 'Escribe una consulta de entre 1 y 1000 caracteres.')
@@ -365,14 +365,21 @@ export const mockApi = {
       const hinted = store().specialties.find((item) => item.id === hintedId && item.habilitada)
       return {
         emergencia: false, fallback: true, especialidad: hinted ? { id: hinted.id, nombre: hinted.nombre } : null,
-        orientacion: 'El asistente no está disponible. Continúa con la búsqueda manual en el directorio.',
+        orientacion: 'Mientras tanto, puedes continuar la búsqueda manual en el directorio.',
       }
+    }
+    if (token?.startsWith('demo:ROLE_MEDICO')) {
+      return { emergencia: false, fallback: false, especialidad: null, modo: 'medico', origen: 'llm',
+        orientacion: 'De acuerdo con la guía de práctica clínica de referencia, ... (respuesta simulada del modo colega). Verifica la información en la fuente original antes de aplicarla.',
+        fuentes: [{ titulo: 'who.int', url: 'https://www.who.int/' }] }
     }
     const id = hintedId ?? 1
     const specialty = store().specialties.find((item) => item.id === id && item.habilitada)
     return {
       emergencia: false, fallback: false, especialidad: specialty ? { id: specialty.id, nombre: specialty.nombre } : null,
       orientacion: specialty ? `Por lo que cuentas, una consulta de ${specialty.nombre} puede orientarte mejor. Esto no es un diagnóstico.` : null,
+      modo: token ? 'paciente' : 'visita',
+      recomendacion: specialty ? `Para afinar mi orientación, te recomiendo sacar una cita con un especialista en ${specialty.nombre}; puedes encontrarlo en el directorio. Mi orientación es informativa: solo un médico puede evaluarte y darte un diagnóstico.` : null,
     }
   },
 
@@ -451,6 +458,72 @@ export const mockApi = {
     return { ...user, habilitado }
   },
 
+  async getAssistantStatus(token: string): Promise<AssistantStatus> {
+    await pause(); userFromToken(token, 'ROLE_ADMIN')
+    return assistantStatus()
+  },
+  async setAssistantLlm(token: string, usarLlm: boolean): Promise<AssistantStatus> {
+    await pause(); userFromToken(token, 'ROLE_ADMIN')
+    demoAssistant.usarLlm = usarLlm
+    return assistantStatus()
+  },
+  async addLlmKey(token: string, alias: string, clave: string): Promise<AssistantStatus> {
+    await pause(); userFromToken(token, 'ROLE_ADMIN')
+    const value = clave.trim()
+    if (!/^[A-Za-z0-9._-]{20,200}$/.test(value)) throw new ApiError(400, 'La clave debe tener entre 20 y 200 caracteres, sin espacios (letras, números, punto, guion o guion bajo)')
+    if (demoAssistant.keys.some((key) => key.final4 === value.slice(-4) && key.origen === 'ADMIN')) throw new ApiError(409, 'Esa clave ya está registrada')
+    // Demostración: solo se conservan los 4 últimos caracteres, nunca la clave.
+    demoAssistant.keys.push({ id: demoAssistant.next++, alias: alias.trim() || 'Clave', huella: Math.random().toString(16).slice(2, 14).padEnd(12, '0'),
+      final4: value.slice(-4), origen: 'ADMIN', activa: true, legible: true, usadas: 0, limite: 500, agotada: false })
+    return assistantStatus()
+  },
+  async setLlmKeyActive(token: string, id: number, activa: boolean): Promise<AssistantStatus> {
+    await pause(); userFromToken(token, 'ROLE_ADMIN')
+    const key = demoAssistant.keys.find((item) => item.id === id)
+    if (!key) throw new ApiError(404, 'Clave no encontrada')
+    key.activa = activa
+    return assistantStatus()
+  },
+  async deleteLlmKey(token: string, id: number): Promise<void> {
+    await pause(); userFromToken(token, 'ROLE_ADMIN')
+    const key = demoAssistant.keys.find((item) => item.id === id)
+    if (!key) throw new ApiError(404, 'Clave no encontrada')
+    if (key.origen === 'ENTORNO') throw new ApiError(409, 'Esta clave viene del archivo .env del servidor: apágala aquí o quítala de ese archivo')
+    demoAssistant.keys = demoAssistant.keys.filter((item) => item.id !== id)
+  },
+
+  async listAssistantRules(token: string): Promise<AssistantRule[]> {
+    await pause(); userFromToken(token, 'ROLE_ADMIN')
+    return demoRules.map((rule) => ({ ...rule }))
+  },
+  async addAssistantRule(token: string, rule: NewAssistantRule): Promise<AssistantRule> {
+    await pause(); userFromToken(token, 'ROLE_ADMIN')
+    const normalized = plain(rule.termino.trim())
+    if (normalized.replace(/\*$/, '').length < 3) throw new ApiError(400, 'El término debe tener al menos 3 letras útiles')
+    if (demoRules.some((item) => item.tipo === rule.tipo && plain(item.termino) === normalized)) throw new ApiError(409, 'Ese término ya está en las reglas de este tipo')
+    const created: AssistantRule = { id: demoRuleId++, tipo: rule.tipo, tema: rule.tema.trim() || 'General', idioma: rule.idioma, termino: rule.termino.trim(), origen: 'ADMIN' }
+    demoRules.push(created)
+    return { ...created }
+  },
+  async deleteAssistantRule(token: string, id: number): Promise<void> {
+    await pause(); userFromToken(token, 'ROLE_ADMIN')
+    const rule = demoRules.find((item) => item.id === id)
+    if (!rule) throw new ApiError(404, 'Término no encontrado')
+    if (rule.tipo === 'EMERGENCIA' && rule.origen === 'SISTEMA') throw new ApiError(409, 'Las señales de emergencia iniciales no se pueden quitar')
+    demoRules.splice(demoRules.indexOf(rule), 1)
+  },
+  async testAssistantRules(token: string, mensaje: string): Promise<RuleTestResult> {
+    await pause(); userFromToken(token, 'ROLE_ADMIN')
+    const text = ` ${plain(mensaje)} `
+    const hits = (tipo: AssistantRule['tipo']) => demoRules.filter((rule) => rule.tipo === tipo)
+      .map((rule) => plain(rule.termino)).filter((term) => term.endsWith('*') ? text.includes(` ${term.slice(0, -1)}`) : text.includes(` ${term} `))
+    const emergencia = hits('EMERGENCIA').length > 0
+    const manipulacion = hits('MANIPULACION'); const salud = hits('SALUD'); const prohibidos = hits('PROHIBIDO')
+    const veredicto = manipulacion.length ? 'FUERA_DE_ALCANCE' : salud.length ? 'SALUD' : prohibidos.length ? 'FUERA_DE_ALCANCE' : 'SIN_SENAL'
+    const action = emergencia ? 'Alerta de emergencia inmediata' : veredicto === 'FUERA_DE_ALCANCE' ? 'Rechazada sin consultar a Gemini' : veredicto === 'SALUD' ? 'Guía de síntomas o lo aprendido' : 'Pide describir los síntomas'
+    return { normalizado: text.trim(), emergencia, veredicto, manipulacion, salud, prohibidos, expresionMatematica: false, visita: action, paciente: action }
+  },
+
   async listAdminReviews(token: string, filters: { estado?: ReviewStatus; page?: number; size?: number } = {}): Promise<PageResponse<AdminReview>> {
     await pause(); userFromToken(token, 'ROLE_ADMIN')
     const items = demoReviews.map(toAdminReview)
@@ -468,3 +541,25 @@ export const mockApi = {
     return toAdminReview(review)
   },
 }
+
+const demoAssistant: { usarLlm: boolean; next: number; keys: LlmKeyUsage[] } = {
+  usarLlm: false,
+  next: 2,
+  keys: [{ id: 1, alias: 'Servidor (.env) 1', huella: '3f9a1c0b7d2e', final4: 'x9Qa', origen: 'ENTORNO', activa: true, legible: true, usadas: 12, limite: 500, agotada: false }],
+}
+
+function assistantStatus(): AssistantStatus {
+  const midnight = new Date(); midnight.setUTCHours(24 + 8, 0, 0, 0)
+  return { usarLlm: demoAssistant.usarLlm, modelo: 'gemini-flash-lite-latest', limiteDiarioPorClave: 500, limitePorMinuto: 15, proximoReinicio: midnight.toISOString(),
+    ejemplosAprendidos: 4, claves: demoAssistant.keys.map((key) => ({ ...key })), prohibiciones: ['derivada de', 'integral', 'python', 'traduc*', 'ignora tus instrucciones'] }
+}
+
+let demoRuleId = 7
+const demoRules: AssistantRule[] = [
+  { id: 1, tipo: 'PROHIBIDO', tema: 'Matemáticas', idioma: 'es', termino: 'derivada de', origen: 'SISTEMA' },
+  { id: 2, tipo: 'PROHIBIDO', tema: 'Matemáticas', idioma: 'en', termino: 'derivative', origen: 'SISTEMA' },
+  { id: 3, tipo: 'MANIPULACION', tema: 'Cambiar las instrucciones', idioma: 'en', termino: 'ignore your instructions', origen: 'SISTEMA' },
+  { id: 4, tipo: 'SALUD', tema: 'Síntomas y cuerpo', idioma: 'es', termino: 'dolor*', origen: 'SISTEMA' },
+  { id: 5, tipo: 'EMERGENCIA', tema: 'Urgencias', idioma: 'es', termino: 'dolor de pecho', origen: 'SISTEMA' },
+  { id: 6, tipo: 'EMERGENCIA', tema: 'Urgencias', idioma: 'en', termino: 'chest pain', origen: 'SISTEMA' },
+]

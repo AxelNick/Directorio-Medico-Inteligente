@@ -5,6 +5,7 @@ import { LandingPage } from './pages/LandingPage'
 import { AuthPage } from './pages/AuthPage'
 import { DoctorPage } from './pages/DoctorPage'
 import { AdminPage } from './pages/AdminPage'
+import { AdminAsistentePage } from './pages/admin/AdminAsistentePage'
 import { AuditoriaPage } from './pages/admin/AuditoriaPage'
 import { ModeracionMedicosPage } from './pages/admin/ModeracionMedicosPage'
 import { ModeracionResenasPage } from './pages/admin/ModeracionResenasPage'
@@ -36,6 +37,7 @@ if (import.meta.env.DEV && window.location.pathname === '/demo/auditoria') {
     <Route path="/medico" element={<Protected role="ROLE_MEDICO"><DoctorPage /></Protected>} />
     <Route path="/admin" element={<Protected role="ROLE_ADMIN"><AdminPage /></Protected>} />
     <Route path="/admin/auditoria" element={<Protected role="ROLE_ADMIN"><AuditoriaPage /></Protected>} />
+    <Route path="/admin/asistente" element={<Protected role="ROLE_ADMIN"><AdminAsistentePage /></Protected>} />
     <Route path="/admin/medicos" element={<Protected role="ROLE_ADMIN"><ModeracionMedicosPage /></Protected>} />
     <Route path="/admin/usuarios" element={<Protected role="ROLE_ADMIN"><UsuariosPage /></Protected>} />
     <Route path="/admin/resenas"element={<Protected role="ROLE_ADMIN"><ModeracionResenasPage /></Protected>} />

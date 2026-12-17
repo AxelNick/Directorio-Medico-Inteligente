@@ -25,6 +25,16 @@ services:
       APP_UPLOADS_DIR: /app/uploads
       SPRING_JPA_SHOW_SQL: "false"
       APP_DEMO_ADMIN_LOGIN_ENABLED: "${APP_DEMO_ADMIN_LOGIN_ENABLED:-false}"
+      # Administrador de prueba propio (opcional, desde el .env local; nunca versionado).
+      APP_ADMIN_BOOTSTRAP_USERNAME: ${APP_ADMIN_BOOTSTRAP_USERNAME:-}
+      APP_ADMIN_BOOTSTRAP_PASSWORD: ${APP_ADMIN_BOOTSTRAP_PASSWORD:-}
+      # Asistente: simulado por defecto; con "gemini" usa las claves del .env (nunca versionado).
+      APP_TRIAGE_PROVIDER: ${APP_TRIAGE_PROVIDER:-simulado}
+      APP_TRIAGE_IA_GEMINI_APIKEYS: ${APP_TRIAGE_IA_GEMINI_APIKEYS:-}
+      APP_TRIAGE_IA_GEMINI_MODELO: ${APP_TRIAGE_IA_GEMINI_MODELO:-gemini-flash-lite-latest}
+      APP_TRIAGE_IA_GEMINI_LIMITEDIARIOPORCLAVE: ${APP_TRIAGE_IA_GEMINI_LIMITEDIARIOPORCLAVE:-500}
+      # Cifra las claves ingresadas desde la pantalla del administrador (si falta, se usa JWT_SECRET).
+      APP_TRIAGE_IA_CLAVECIFRADO: ${APP_TRIAGE_IA_CLAVECIFRADO:-}
     ports:
       - "127.0.0.1:${DMI_API_PORT:-8080}:8080"
     volumes:

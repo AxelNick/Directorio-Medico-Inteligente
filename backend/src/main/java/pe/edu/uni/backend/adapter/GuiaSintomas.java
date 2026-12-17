@@ -18,7 +18,7 @@ public final class GuiaSintomas {
 
     public static final String AVISO =
             "Puedes buscar profesionales de esta especialidad en el directorio. "
-                    + "La orientación es informativa y no sustituye una consulta médica.";
+                    + "Mi orientación es informativa y no sustituye una consulta médica.";
 
     private static final String ORIENTACION_GENERICA =
             "Un profesional de esta especialidad puede evaluar tu consulta.";

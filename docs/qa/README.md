@@ -6,7 +6,7 @@
 | [Trazabilidad y arquitectura](trazabilidad.md) | Diez criterios, requisitos e historias, brechas de partida, pruebas, modelo relacional y atribución. |
 | [Informe de pruebas y persistencia](informe.md) | Docker local, cobertura, PostgreSQL, navegador, aceptación por entorno y evidencias reproducibles. |
 | [Despliegue en la UNI](vps.md) | Estado del VPS, puertos, reconstrucción, túnel y reversión. |
-| [Vercel, Render y Supabase](../../DEPLOYMENT.md) | Guía de publicación y validación cruzada de las tres plataformas. |
+| [Despliegue en el VPS](../../DEPLOYMENT.md) | Guía del único despliegue: `dminteligente` en el VPS de la UNI, puerto 8090. |
 | [Mejoras propuestas](mejoras.md) | Cambios entregados, límites y propuestas ordenadas para el equipo. |
 | [Seguimiento de historias](seguimiento-historias.md) | Registro versionado en GitHub de las 22 historias de usuario y sus evidencias. |
 

@@ -33,6 +33,11 @@ public class OpenAiAdapter implements TriageProvider {
     }
 
     @Override
+    public boolean aprendible() {
+        return true;
+    }
+
+    @Override
     public Optional<Integer> sugerir(String mensaje, List<EspecialidadRefResponse> catalogo) {
         try {
             var instrucciones = """

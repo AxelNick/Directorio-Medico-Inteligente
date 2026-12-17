@@ -1,12 +1,20 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import type { AssistantMode } from '../../data/api'
 import { service } from '../../data/service'
+import { useSession } from '../../session/SessionContext'
 import { fieldClass, primaryClass } from '../AppShell'
 import { ChatMessage, type ChatMsg } from './ChatMessage'
 
 const MAX_LENGTH = 1000
-const GREETING: ChatMsg = {
-  id: 0, role: 'assistant',
-  text: 'Cuéntame qué molestias tienes y te oriento hacia una especialidad. No doy diagnósticos ni indico tratamientos. Si es una emergencia, acude a urgencias.',
+const GREETINGS: Record<AssistantMode, string> = {
+  visita: 'Cuéntame qué molestias tienes y te oriento hacia una especialidad. Como visitante te atiendo en modo básico. No doy diagnósticos ni indico tratamientos. Si es una emergencia, acude a urgencias.',
+  paciente: 'Cuéntame qué molestias tienes, desde cuándo y cómo han cambiado: te daré una orientación y la especialidad con la que conviene sacar una cita. No doy diagnósticos ni indico tratamientos. Si es una emergencia, acude a urgencias.',
+  medico: 'Hola, colega. Hazme tu pregunta clínica y te respondo citando guías, manuales o estudios, con enlaces a las fuentes cuando estén disponibles.',
+}
+
+/** El modo lo decide el backend con la sesión; aquí solo se adapta el saludo y las etiquetas. */
+export function assistantModeOf(rol: string | undefined): AssistantMode {
+  return rol === 'ROLE_MEDICO' ? 'medico' : rol === 'ROLE_PACIENTE' || rol === 'ROLE_ADMIN' ? 'paciente' : 'visita'
 }
 
 /**
@@ -14,7 +22,9 @@ const GREETING: ChatMsg = {
  * porque pueden contener síntomas. Cada envío usa POST /api/v1/triages vía el cliente API compartido.
  */
 export function AsistenteChat() {
-  const [messages, setMessages] = useState<ChatMsg[]>([GREETING])
+  const { session } = useSession()
+  const mode = assistantModeOf(session?.rol)
+  const [messages, setMessages] = useState<ChatMsg[]>(() => [{ id: 0, role: 'assistant', text: GREETINGS[mode] }])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const sendingRef = useRef(false)
@@ -32,7 +42,7 @@ export function AsistenteChat() {
     setInput('')
     setMessages((items) => [...items, { id: nextId.current++, role: 'user', text }])
     try {
-      const triage = await service.triage(text)
+      const triage = await service.triage(text, session?.token)
       setMessages((items) => [...items, { id: nextId.current++, role: 'assistant', triage }])
     } catch (cause) {
       const error = cause instanceof Error ? cause.message : 'No se pudo contactar al asistente.'
@@ -56,7 +66,7 @@ export function AsistenteChat() {
       <li ref={endRef} aria-hidden="true" />
     </ul>
     <form onSubmit={onSubmit} className="border-t border-[#dce9e9] bg-white p-4 sm:p-5">
-      <label htmlFor="chat-input" className="mb-2 block text-sm font-bold text-[#173454]">Describe cómo te sientes</label>
+      <label htmlFor="chat-input" className="mb-2 block text-sm font-bold text-[#173454]">{mode === 'medico' ? 'Tu pregunta clínica' : 'Describe cómo te sientes'}</label>
       {/* readOnly (no disabled) mientras se espera: conserva el foco y evita editar el mensaje en vuelo. */}
       <textarea id="chat-input" className={`${fieldClass} min-h-24`} value={input} maxLength={MAX_LENGTH} readOnly={sending}
         onChange={(event) => setInput(event.target.value)} onKeyDown={onKeyDown} aria-describedby="chat-help" />

@@ -73,7 +73,7 @@ sistema-citas-medicas/
 
 ## Ejecución rápida con Docker (todo en contenedores)
 
-Para desplegar PostgreSQL, backend y frontend en servicios separados, sigue [DEPLOYMENT.md](DEPLOYMENT.md).
+Para publicar en el VPS de la UNI (único despliegue del proyecto, `dminteligente`), sigue [DEPLOYMENT.md](DEPLOYMENT.md).
 
 El [índice de sustentación](docs/qa/README.md) reúne la demo reproducible con API real, cobertura, persistencia, despliegue en la UNI y trazabilidad.
 

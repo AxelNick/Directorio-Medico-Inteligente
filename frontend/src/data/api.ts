@@ -75,11 +75,21 @@ export interface DoctorSearchFilters {
 
 /** Sprint 4 — POST /api/v1/triages. */
 export interface TriageRequest { mensaje: string }
+export type AssistantMode = 'visita' | 'paciente' | 'medico'
+/** Fuente del modo médico: enlace que devolvió la búsqueda del proveedor, nunca escrito por el modelo. */
+export interface TriageSource { titulo: string; url: string }
 export interface TriageResponse {
   emergencia: boolean
   fallback: boolean
   especialidad: SpecialtyRef | null
   orientacion: string | null
+  /** Etapa que resolvió la consulta (informativo). */
+  origen?: string | null
+  /** visita (sin sesión, solo lo aprendido), paciente o medico (colega con fuentes). */
+  modo?: AssistantMode | null
+  /** Cierre que invita a sacar una cita con la especialidad adecuada. */
+  recomendacion?: string | null
+  fuentes?: TriageSource[]
 }
 
 /** Sprint 5 — reseñas visibles de un médico. */
@@ -115,6 +125,53 @@ export interface AdminReview {
   comentario: string | null
   estado: ReviewStatus
   fechaCreacion: string
+}
+
+/** Clave del LLM tal como la ve el administrador: nunca incluye su valor, solo los 4 últimos caracteres. */
+export interface LlmKeyUsage {
+  id: number
+  alias: string
+  huella: string
+  final4: string
+  origen: 'ADMIN' | 'ENTORNO'
+  activa: boolean
+  /** Falso si se cifró con otra llave del servidor o salió del .env: no se puede usar. */
+  legible: boolean
+  usadas: number
+  limite: number
+  agotada: boolean
+}
+/** GET /api/v1/admin/triage/estado */
+export interface AssistantStatus {
+  usarLlm: boolean
+  modelo: string
+  limiteDiarioPorClave: number
+  proximoReinicio: string
+  ejemplosAprendidos: number
+  claves: LlmKeyUsage[]
+  prohibiciones: string[]
+  /** Memoria por significado (embeddings de Gemini, solo pacientes): modelo y llamadas de hoy. */
+  modeloEmbeddings?: string
+  embeddingsHoy?: number
+  /** Límite por minuto de Google (informativo). */
+  limitePorMinuto?: number
+}
+
+export type RuleType = 'PROHIBIDO' | 'MANIPULACION' | 'SALUD' | 'EMERGENCIA'
+/** Término de una regla del asistente (GET /api/v1/admin/triage/reglas). Un «*» final indica prefijo. */
+export interface AssistantRule { id: number; tipo: RuleType; tema: string; idioma: string; termino: string; origen: 'SISTEMA' | 'ADMIN' }
+export interface NewAssistantRule { tipo: RuleType; tema: string; idioma: string; termino: string }
+/** POST /api/v1/admin/triage/reglas/probar: qué haría el filtro, sin gastar cuota. */
+export interface RuleTestResult {
+  normalizado: string
+  emergencia: boolean
+  veredicto: 'SALUD' | 'FUERA_DE_ALCANCE' | 'SIN_SENAL'
+  manipulacion: string[]
+  salud: string[]
+  prohibidos: string[]
+  expresionMatematica: boolean
+  visita: string
+  paciente: string
 }
 
 export class ApiError extends Error {
@@ -265,7 +322,7 @@ export const api = {
     })}`),
   getDoctorDetail: (id: number) => request<DoctorDetail>(`${API_V1}/directorio/medicos/${id}`),
 
-  // Sprint 4 — triage. El contrato actual no exige sesión; `token` queda opcional por si el backend lo requiere.
+  // Triage. Sin sesión responde en modo visita; con token, en modo paciente o médico según el rol.
   triage: (mensaje: string, token?: string) => request<TriageResponse>(
     `${API_V1}/triages`, { method: 'POST', body: json({ mensaje } satisfies TriageRequest) }, token),
 
@@ -299,4 +356,22 @@ export const api = {
       `${API_V1}/admin/resenas${query({ estado: filters.estado, page: filters.page, size: filters.size })}`, {}, token),
   updateReviewStatus: (token: string, id: number, estado: ReviewStatus) =>
     request<AdminReview>(`${API_V1}/admin/resenas/${id}`, { method: 'PATCH', body: json({ estado }) }, token),
+
+  // Configuración del asistente (ROLE_ADMIN). Las claves viajan una sola vez, al registrarlas.
+  getAssistantStatus: (token: string) => request<AssistantStatus>(`${API_V1}/admin/triage/estado`, {}, token),
+  setAssistantLlm: (token: string, usarLlm: boolean) =>
+    request<AssistantStatus>(`${API_V1}/admin/triage/ajustes`, { method: 'PUT', body: json({ usarLlm }) }, token),
+  addLlmKey: (token: string, alias: string, clave: string) =>
+    request<AssistantStatus>(`${API_V1}/admin/triage/claves`, { method: 'POST', body: json({ alias, clave }) }, token),
+  setLlmKeyActive: (token: string, id: number, activa: boolean) =>
+    request<AssistantStatus>(`${API_V1}/admin/triage/claves/${id}`, { method: 'PATCH', body: json({ activa }) }, token),
+  deleteLlmKey: (token: string, id: number) =>
+    request<void>(`${API_V1}/admin/triage/claves/${id}`, { method: 'DELETE' }, token),
+  listAssistantRules: (token: string) => request<AssistantRule[]>(`${API_V1}/admin/triage/reglas`, {}, token),
+  addAssistantRule: (token: string, rule: NewAssistantRule) =>
+    request<AssistantRule>(`${API_V1}/admin/triage/reglas`, { method: 'POST', body: json(rule) }, token),
+  deleteAssistantRule: (token: string, id: number) =>
+    request<void>(`${API_V1}/admin/triage/reglas/${id}`, { method: 'DELETE' }, token),
+  testAssistantRules: (token: string, mensaje: string) =>
+    request<RuleTestResult>(`${API_V1}/admin/triage/reglas/probar`, { method: 'POST', body: json({ mensaje }) }, token),
 }
