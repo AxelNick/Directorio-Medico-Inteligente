@@ -55,6 +55,9 @@ public class Medico {
     @Column(name = "foto_url")
     private String fotoUrl;
 
+    @Column(length = 120)
+    private String contacto;
+
     @ManyToMany(fetch = FetchType.LAZY)
     @org.hibernate.annotations.BatchSize(size = 64)
     @JoinTable(
@@ -89,6 +92,8 @@ public class Medico {
     public void setAniosExperiencia(Integer aniosExperiencia) { this.aniosExperiencia = aniosExperiencia; }
     public String getFotoUrl() { return fotoUrl; }
     public void setFotoUrl(String fotoUrl) { this.fotoUrl = fotoUrl; }
+    public String getContacto() { return contacto; }
+    public void setContacto(String contacto) { this.contacto = contacto; }
     public Set<Especialidad> getEspecialidades() { return especialidades; }
     public void setEspecialidades(Set<Especialidad> especialidades) { this.especialidades = especialidades; }
     public List<CentroAtencion> getCentros() { return centros; }

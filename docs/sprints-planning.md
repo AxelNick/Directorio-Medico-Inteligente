@@ -25,10 +25,10 @@
 ### Sprint 1 (25 Sep – 08 Oct) — Arquitectura Base, Persistencia y Capa AOP
 * **Épica:** 1
 * **Historias de Usuario:**
-  * **US-1.1 — Inicialización del Proyecto, Infraestructura e Integración Base:** Como desarrollador, quiero configurar el entorno base con Docker Compose, PostgreSQL, Flyway, Spring Boot y React con Tailwind CSS para contar con una infraestructura de desarrollo lista para construir el sistema.
+  * **US-1.1 — Inicialización del Proyecto, Infraestructura e Integración Base:** Como desarrollador, quiero configurar el entorno base con Docker Compose, PostgreSQL, Hibernate (`ddl-auto=update`), `DatosIniciales`, Spring Boot y React con Tailwind CSS para contar con una infraestructura de desarrollo lista para construir el sistema.
   * **US-ADM-04 — Visualización de Auditoría AOP:** Como administrador, quiero consultar el historial de auditoría capturado automáticamente por los aspectos de Spring AOP para supervisar qué usuario realizó modificaciones en los perfiles y en qué fecha.
 * **Carga de Trabajo:** UX: 1 pt | Front: 2 pts | Back: 5 pts | **Total: 8 pts**
-* **Entregable Demostrable:** Contenedor PostgreSQL en Docker Compose con migraciones Flyway, esqueletos de Spring Boot y React con Tailwind CSS, y aspectos AOP persistiendo registros de auditoría (usuario, campo, fecha) consultables desde un listado.
+* **Entregable Demostrable:** Contenedor PostgreSQL en Docker Compose con esquema gestionado por Hibernate (`ddl-auto=update`) y carga base con `DatosIniciales`, esqueletos de Spring Boot y React con Tailwind CSS, y aspectos AOP persistiendo registros de auditoría (usuario, campo, fecha) consultables desde un listado.
 
 ### Sprint 2 (09 Oct – 22 Oct) — Autenticación, Autogestión Médica y Catálogo
 * **Épicas:** 1 y 2
@@ -87,13 +87,13 @@
 | 4 | Asistente Inteligente (IA), Triage Operativo y Fallback | 3 | 4 |
 | 5 | Reputación / Calificación, Garantía de Calidad y Cierre | 6 | 5 |
 
-> El detalle de cada Historia de Usuario (requisito asociado, detalle técnico, etiquetas y puntos) se encuentra en `docs/wbs-taiga.md`.
+> El detalle de cada Historia de Usuario (requisito asociado, detalle técnico, etiquetas y puntos) se encuentra en [`docs/wbs.md`](wbs.md) y su estado verificable en [`docs/qa/seguimiento-historias.md`](qa/seguimiento-historias.md).
 
 ---
 
 ## 4. Convención de Commits para Evidencia en Git
 
-Para vincular los avances en el código con las Historias de Usuario de Taiga, utiliza la siguiente estructura en los mensajes de commit:
+Para vincular los avances en el código con las Historias de Usuario registradas en [`docs/qa/seguimiento-historias.md`](qa/seguimiento-historias.md), utiliza la siguiente estructura en los mensajes de commit:
 
 ### Formato
 `tipo(módulo): [US-ROL-NN] descripción clara de lo realizado`
@@ -111,7 +111,7 @@ El hook `.githooks/commit-msg` valida el formato Conventional Commits y rechaza 
 * `chore`: Tareas de configuración o mantenimiento de build/docker.
 
 ### Ejemplos
-* `git commit -m "chore(infra): [US-1.1] docker compose con postgresql y flyway"`
+* `git commit -m "chore(infra): [US-1.1] docker compose con postgresql y hibernate"`
 * `git commit -m "feat(auth): [US-MED-01] login de medico con JWT y ROLE_MEDICO"`
 * `git commit -m "feat(directorio): [US-PAC-03] filtros por especialidad y ubicacion"`
 * `git commit -m "feat(asistente): [US-PAC-02] alerta roja por palabras de emergencia"`

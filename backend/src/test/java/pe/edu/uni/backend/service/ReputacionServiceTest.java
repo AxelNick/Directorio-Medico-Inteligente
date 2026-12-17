@@ -125,6 +125,6 @@ class ReputacionServiceTest {
 
     private static FichaMedicoPublicoResponse ficha(AtomicInteger cargas) {
         cargas.incrementAndGet();
-        return new FichaMedicoPublicoResponse(null, "", null, List.of());
+        return new FichaMedicoPublicoResponse(null, "", null, List.of(), null);
     }
 }

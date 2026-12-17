@@ -32,7 +32,7 @@ public class DatosIniciales implements ApplicationRunner {
     private final UsuarioRepository usuarioRepository;
     private final EspecialidadRepository especialidadRepository;
     private final PasswordEncoder passwordEncoder;
-    @Value("${app.demo-admin-login.enabled:true}")
+    @Value("${app.demo-admin-login.enabled:false}")
     private boolean demoAdmin;
     @Value("${app.admin.bootstrap-username:}")
     private String adminUsuario;

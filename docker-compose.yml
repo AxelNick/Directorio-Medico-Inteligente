@@ -24,6 +24,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: password123
       APP_UPLOADS_DIR: /app/uploads
       SPRING_JPA_SHOW_SQL: "false"
+      APP_DEMO_ADMIN_LOGIN_ENABLED: "${APP_DEMO_ADMIN_LOGIN_ENABLED:-false}"
     ports:
       - "127.0.0.1:${DMI_API_PORT:-8080}:8080"
     volumes:

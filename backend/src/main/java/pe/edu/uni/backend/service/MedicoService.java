@@ -17,6 +17,7 @@ import pe.edu.uni.backend.dto.RegistroMedicoResponse;
 import pe.edu.uni.backend.entity.CentroAtencion;
 import pe.edu.uni.backend.entity.Especialidad;
 import pe.edu.uni.backend.entity.EstadoColegiatura;
+import pe.edu.uni.backend.entity.EstadoPerfilMedico;
 import pe.edu.uni.backend.entity.Medico;
 import pe.edu.uni.backend.entity.Rol;
 import pe.edu.uni.backend.entity.Usuario;
@@ -33,8 +34,10 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -47,6 +50,9 @@ import java.util.stream.Collectors;
 public class MedicoService {
 
     public static final String ROL_MEDICO = "ROLE_MEDICO";
+    private static final int MAX_CONTACTO_LONGITUD = 120;
+    private static final Pattern PATRON_CORREO_CONTACTO = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$");
+    private static final Pattern PATRON_TELEFONO_CONTACTO = Pattern.compile("^\\+?[\\d\\s().-]{7,20}$");
 
     private final MedicoRepository medicoRepository;
     private final UsuarioRepository usuarioRepository;
@@ -121,13 +127,22 @@ public class MedicoService {
     public PerfilMedicoResponse actualizarPerfil(String username, ActualizarPerfilRequest request) {
         Medico medico = medicoDe(username);
 
+        boolean cambioIdentidad = false;
         if (request.nombres() != null || request.apellidos() != null) {
-            medico.setNombres(normalizarIdentidad(request.nombres()));
-            medico.setApellidos(normalizarIdentidad(request.apellidos()));
+            String nuevosNombres = normalizarIdentidad(request.nombres());
+            String nuevosApellidos = normalizarIdentidad(request.apellidos());
+            cambioIdentidad = !Objects.equals(medico.getNombres(), nuevosNombres)
+                    || !Objects.equals(medico.getApellidos(), nuevosApellidos);
+            medico.setNombres(nuevosNombres);
+            medico.setApellidos(nuevosApellidos);
         }
         medico.setBiografia(request.biografia() == null ? null : request.biografia().trim());
         medico.setAniosExperiencia(request.aniosExperiencia());
-        aplicarColegiatura(medico, request.colegiatura());
+        medico.setContacto(normalizarContacto(request.contacto()));
+        boolean cambioColegiatura = aplicarColegiatura(medico, request.colegiatura());
+        if ((cambioIdentidad || cambioColegiatura) && medico.getEstadoPerfil() == EstadoPerfilMedico.APROBADO) {
+            medico.setEstadoPerfil(EstadoPerfilMedico.PENDIENTE_REVISION);
+        }
         medico.setEspecialidades(resolverEspecialidades(medico, request.especialidadIds()));
 
         var guardado = medicoRepository.save(medico);
@@ -148,16 +163,17 @@ public class MedicoService {
     }
 
     /** Un cambio de numero de colegiatura obliga a una nueva verificacion. */
-    private void aplicarColegiatura(Medico medico, String nueva) {
+    private boolean aplicarColegiatura(Medico medico, String nueva) {
         String colegiatura = normalizarColegiatura(nueva);
         if (colegiatura.equals(medico.getColegiatura())) {
-            return;
+            return false;
         }
         if (medicoRepository.existsByColegiaturaAndIdNot(colegiatura, medico.getId())) {
             throw new ConflictoException("La colegiatura ya esta registrada por otro medico");
         }
         medico.setColegiatura(colegiatura);
         medico.setEstadoColegiatura(EstadoColegiatura.PENDIENTE_VERIFICACION);
+        return true;
     }
 
     /**
@@ -253,6 +269,23 @@ public class MedicoService {
             throw new ValidacionException("Indica nombres y apellidos, sin correo electrónico");
         }
         return Normalizer.normalize(valor.strip().replaceAll("\\s+", " "), Normalizer.Form.NFC);
+    }
+
+    private static String normalizarContacto(String valor) {
+        if (valor == null || valor.isBlank()) {
+            return null;
+        }
+        String limpio = valor.strip().replaceAll("\\s+", " ");
+        if (limpio.length() > MAX_CONTACTO_LONGITUD) {
+            throw new ValidacionException("El contacto publico no puede superar " + MAX_CONTACTO_LONGITUD + " caracteres");
+        }
+        boolean esCorreo = PATRON_CORREO_CONTACTO.matcher(limpio).matches();
+        long digitos = limpio.chars().filter(Character::isDigit).count();
+        boolean esTelefono = PATRON_TELEFONO_CONTACTO.matcher(limpio).matches() && digitos >= 7;
+        if (!esCorreo && !esTelefono) {
+            throw new ValidacionException("El contacto publico debe ser un telefono o correo profesional valido");
+        }
+        return limpio;
     }
 
     private void cambios(Integer id) {
