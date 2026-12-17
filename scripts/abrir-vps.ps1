@@ -67,7 +67,7 @@ try {
         '-ssh', '-batch', '-noagent', '-noshare', '-N', '-T',
         '-P', $puerto.ToString(), '-l', $datos.login,
         '-pwfile', ('\\.\pipe\' + $nombreCanal),
-        '-L', '127.0.0.1:25174:127.0.0.1:15173',
+        '-L', '127.0.0.1:25174:127.0.0.1:8090',
         '-L', '127.0.0.1:28082:127.0.0.1:38080',
         $datos.ip
     )
