@@ -1,6 +1,7 @@
 package pe.edu.uni.backend.dto;
 
 import pe.edu.uni.backend.entity.EstadoColegiatura;
+import pe.edu.uni.backend.entity.EstadoPerfilMedico;
 import pe.edu.uni.backend.entity.Medico;
 
 import java.util.Comparator;
@@ -13,9 +14,11 @@ public record PerfilMedicoResponse(
         String fotoUrl,
         String colegiatura,
         EstadoColegiatura estadoColegiatura,
+        EstadoPerfilMedico estadoPerfil,
         List<Integer> especialidadIds,
         String nombres,
-        String apellidos
+        String apellidos,
+        String contacto
 ) {
     public static PerfilMedicoResponse desde(Medico medico) {
         List<Integer> ids = medico.getEspecialidades().stream()
@@ -28,6 +31,10 @@ public record PerfilMedicoResponse(
                 medico.getFotoUrl(),
                 medico.getColegiatura(),
                 medico.getEstadoColegiatura(),
-                ids, medico.getNombres(), medico.getApellidos());
+                medico.getEstadoPerfil(),
+                ids,
+                medico.getNombres(),
+                medico.getApellidos(),
+                medico.getContacto());
     }
 }

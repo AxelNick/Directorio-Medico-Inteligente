@@ -59,9 +59,14 @@ public class AuditoriaAspect {
                                              String username,
                                              ActualizarPerfilRequest request) throws Throwable {
         Medico previo = medicoRepository.findByUsuarioUsername(username).orElse(null);
+        String nombresAnterior = previo != null ? previo.getNombres() : null;
+        String apellidosAnterior = previo != null ? previo.getApellidos() : null;
         String bioAnterior = previo != null ? previo.getBiografia() : null;
         Integer expAnterior = previo != null ? previo.getAniosExperiencia() : null;
+        String contactoAnterior = previo != null ? previo.getContacto() : null;
         String colAnterior = previo != null ? previo.getColegiatura() : null;
+        String estadoColAnterior = previo != null ? valorComoTexto(previo.getEstadoColegiatura()) : null;
+        String estadoPerfilAnterior = previo != null ? valorComoTexto(previo.getEstadoPerfil()) : null;
         String espAnterior = previo != null
                 ? previo.getEspecialidades().stream()
                     .map(e -> String.valueOf(e.getId()))
@@ -72,6 +77,15 @@ public class AuditoriaAspect {
         Object resultado = joinPoint.proceed();
 
         String actor = obtenerActorActual(username);
+        PerfilMedicoResponse resp = resultado instanceof PerfilMedicoResponse perfil ? perfil : null;
+        if (resp != null && !Objects.equals(nombresAnterior, resp.nombres())) {
+            auditoriaService.registrarEvento(actor, "ACTUALIZAR", "Perfil médico", "nombres",
+                    nombresAnterior, resp.nombres());
+        }
+        if (resp != null && !Objects.equals(apellidosAnterior, resp.apellidos())) {
+            auditoriaService.registrarEvento(actor, "ACTUALIZAR", "Perfil médico", "apellidos",
+                    apellidosAnterior, resp.apellidos());
+        }
         String bioNueva = request.biografia() != null ? request.biografia().trim() : null;
         if (!Objects.equals(bioAnterior, bioNueva)) {
             auditoriaService.registrarEvento(actor, "ACTUALIZAR", "Perfil médico", "biografia", bioAnterior, bioNueva);
@@ -80,9 +94,25 @@ public class AuditoriaAspect {
             auditoriaService.registrarEvento(actor, "ACTUALIZAR", "Perfil médico", "aniosExperiencia",
                     valorComoTexto(expAnterior), valorComoTexto(request.aniosExperiencia()));
         }
-        String colNueva = request.colegiatura() != null ? request.colegiatura().trim().toUpperCase() : null;
+        String contactoNuevo = resp != null ? resp.contacto() : null;
+        if (!Objects.equals(contactoAnterior, contactoNuevo)) {
+            auditoriaService.registrarEvento(actor, "ACTUALIZAR", "Perfil médico", "contacto",
+                    contactoAnterior, contactoNuevo);
+        }
+        String colNueva = resp != null ? resp.colegiatura()
+                : (request.colegiatura() != null ? request.colegiatura().trim().toUpperCase() : null);
         if (!Objects.equals(colAnterior, colNueva)) {
             auditoriaService.registrarEvento(actor, "ACTUALIZAR", "Perfil médico", "colegiatura", colAnterior, colNueva);
+        }
+        String estadoColNuevo = resp != null ? valorComoTexto(resp.estadoColegiatura()) : null;
+        if (resp != null && !Objects.equals(estadoColAnterior, estadoColNuevo)) {
+            auditoriaService.registrarEvento(actor, "ACTUALIZAR", "Perfil médico", "estadoColegiatura",
+                    estadoColAnterior, estadoColNuevo);
+        }
+        String estadoPerfilNuevo = resp != null ? valorComoTexto(resp.estadoPerfil()) : null;
+        if (resp != null && !Objects.equals(estadoPerfilAnterior, estadoPerfilNuevo)) {
+            auditoriaService.registrarEvento(actor, "ACTUALIZAR", "Perfil médico", "estadoPerfil",
+                    estadoPerfilAnterior, estadoPerfilNuevo);
         }
         String espNueva = request.especialidadIds() != null
                 ? request.especialidadIds().stream()
