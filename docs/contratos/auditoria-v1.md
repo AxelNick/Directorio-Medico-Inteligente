@@ -1,6 +1,6 @@
 # US-ADM-04: contrato de consulta de auditoría
 
-**Estado:** el backend contiene aspecto AOP, repositorio y `GET /admin/auditoria`; la integración funcional completa aún no se ha verificado. **Fuente de alcance:** [WBS, US-ADM-04](../wbs-taiga.md) y [tareas backend de Sprint 1](SPRINT_1_BACKEND.md). El tipo correspondiente en frontend está en [`frontend/src/data/audit.ts`](../../frontend/src/data/audit.ts).
+**Estado:** implementado en backend (`AuditoriaAspect`, `AuditoriaService`, `GET /admin/auditoria`) y consumido por el panel administrativo del frontend. **Fuente de alcance:** [WBS, US-ADM-04](../wbs.md) y [tareas backend de Sprint 1](SPRINT_1_BACKEND.md). El tipo correspondiente en frontend está en [`frontend/src/data/audit.ts`](../../frontend/src/data/audit.ts).
 
 ## Solicitud
 
@@ -35,7 +35,7 @@
 
 `items` es una lista; en una página vacía es `[]` y `total` conserva el total de resultados. `id`, `actor`, `accion`, `entidad` y `ocurrioEn` son obligatorios. `campo`, `valorAnterior` y `valorNuevo` admiten `null`. `ocurrioEn` usa ISO 8601 con zona horaria; la UI lo presenta en `America/Lima`. `actor` debe ser un identificador publicable derivado de la sesión del servidor, no un valor suministrado por el cliente.
 
-**Privacidad:** el WBS solicita valores anterior/nuevo, pero el endpoint no debe exponer contraseñas, hashes, tokens, secretos ni contenido clínico. El backend decide y documenta qué campos de perfil son auditables y cuáles se sustituyen por `null` o un resumen seguro; no enviar datos sensibles para ocultarlos únicamente con CSS o lógica frontend.
+**Privacidad y campos auditados:** el WBS solicita valores anterior/nuevo, pero el endpoint no expone contraseñas, hashes, tokens, secretos ni contenido clínico. En `PUT /medicos/me/perfil`, `AuditoriaAspect` registra cambios en `nombres`, `apellidos`, `biografia`, `aniosExperiencia`, `contacto`, `colegiatura`, `estadoColegiatura`, `estadoPerfil` y `especialidadIds`; además audita foto, centros de atención, catálogo de especialidades y moderación.
 
 ## Errores esperados para integrar la UI
 

@@ -23,7 +23,7 @@ Empodera a los profesionales de la salud brindándoles herramientas de autogesti
 | **Seguridad** | Spring Security + JWT | Autenticación basada en tokens y control de acceso por roles (RBAC). |
 | **Base de Datos** | PostgreSQL 15+ | Persistencia relacional de datos. |
 | **ORM / Persistencia**| Spring Data JPA + Hibernate | Mapeo objeto-relacional. |
-| **Esquema de BD** | Hibernate (`ddl-auto=update`) | Las tablas se crean desde las entidades JPA; los datos base se cargan al arrancar. Sin migraciones. |
+| **Esquema de BD** | Hibernate (`ddl-auto=update`) + `DatosIniciales` | Las tablas se crean desde las entidades JPA; roles y catálogo se cargan con `DatosIniciales`. Sin Flyway. |
 | **Frontend SPA** | React 18 + TypeScript | Interfaz de usuario interactiva y tipada. |
 | **Diseño y Estilos** | Tailwind CSS | Estilos adaptables (Azul `#1E3A5F`, Turquesa `#0F8B8D`). |
 | **Inteligencia Artificial**| API REST de LLM Externa | Chatbot de triage operativo y derivación a especialidades. |
@@ -61,9 +61,12 @@ sistema-citas-medicas/
 ├── .gitignore                  # Exclusión de archivos binarios y temporales
 ├── .env.example                # Variables de entorno de ejemplo (DB, JWT, LLM Key)
 ├── docs/                       # Documentación del proyecto
-│   ├── wbs-taiga.md            # Estructura de Desglose de Trabajo (WBS) y Backlog
+│   ├── wbs.md                  # Estructura de Desglose de Trabajo (WBS) y Backlog
 │   ├── sprints-planning.md     # Cronograma de Sprints y guía de commits
-│   └── ARQUITECTURA.md         # Documentación técnica de arquitectura y AOP
+│   ├── entorno-local-postgres.md # Guía de entorno local con PostgreSQL y Hibernate
+│   ├── api-contracts.md        # Contratos RESTful de la API
+│   ├── contratos/              # Contratos detallados frontend-backend
+│   └── qa/                     # Evidencias, informe QA y seguimiento de historias
 ├── backend/                    # Proyecto Spring Boot (Java 25)
 └── frontend/                   # Proyecto React + TypeScript (Tailwind CSS)
 ```
@@ -140,13 +143,13 @@ Para desarrollar con recarga en caliente, levanta solo la base de datos (`docker
    Para validar login, perfil y centros de atención de forma real, levanta la base y el backend (pasos 3 y 4) y usa `npm run dev:api`; las cuentas ficticias de la demostración no existen en el backend. La compilación de producción siempre usa la API real. Variables en `frontend/.env.example`.
 
 
-## Planificación y Gestión en Taiga
-* **URL de Taiga:** [http://159.195.245.124:8085/project/sistema-citas-medicas/](http://159.195.245.124:8085/project/sistema-citas-medicas/)
-
-Para consultar el desglose detallado, asignación de Puntos de Historia y el plan de Sprints, revisa los documentos en la carpeta `/docs`:
-* `docs/wbs-taiga.md` — Estructura WBS y Backlog actualizado al nuevo alcance.
-* `docs/sprints-planning.md` — Cronograma de Sprints y Convención de Commits.
-* `docs/patrones-diseno.md` — Patrones implementados, ubicaciones en el código y guía breve para exponerlos.
+## Planificación y Seguimiento de Historias
+El seguimiento de las 22 historias de usuario y sus evidencias se mantiene versionado en este repositorio:
+* [`docs/wbs.md`](docs/wbs.md) — Estructura WBS y Backlog actualizado al alcance vigente.
+* [`docs/sprints-planning.md`](docs/sprints-planning.md) — Cronograma de Sprints y Convención de Commits.
+* [`docs/entorno-local-postgres.md`](docs/entorno-local-postgres.md) — Configuración local con PostgreSQL, Hibernate (`ddl-auto=update`) y `DatosIniciales`.
+* [`docs/qa/seguimiento-historias.md`](docs/qa/seguimiento-historias.md) — Registro versionado de las 22 historias de usuario y enlaces a evidencias.
+* [`docs/patrones-diseno.md`](docs/patrones-diseno.md) — Patrones implementados, ubicaciones en el código y guía breve para exponerlos.
 
 
 ## Licencia y Créditos

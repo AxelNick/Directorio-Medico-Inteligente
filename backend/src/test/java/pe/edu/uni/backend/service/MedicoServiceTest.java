@@ -6,6 +6,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import pe.edu.uni.backend.dto.ActualizarPerfilRequest;
 import pe.edu.uni.backend.dto.CentroAtencionRequest;
@@ -16,9 +17,11 @@ import pe.edu.uni.backend.dto.RegistroMedicoResponse;
 import pe.edu.uni.backend.entity.CentroAtencion;
 import pe.edu.uni.backend.entity.Especialidad;
 import pe.edu.uni.backend.entity.EstadoColegiatura;
+import pe.edu.uni.backend.entity.EstadoPerfilMedico;
 import pe.edu.uni.backend.entity.Medico;
 import pe.edu.uni.backend.entity.Rol;
 import pe.edu.uni.backend.entity.Usuario;
+import pe.edu.uni.backend.event.DirectorioMedicoCambiadoEvent;
 import pe.edu.uni.backend.exception.ConflictoException;
 import pe.edu.uni.backend.exception.RecursoNoEncontradoException;
 import pe.edu.uni.backend.exception.ValidacionException;
@@ -54,13 +57,14 @@ class MedicoServiceTest {
     @Mock EspecialidadRepository especialidadRepository;
     @Mock PasswordEncoder passwordEncoder;
     @Mock AlmacenamientoFotoService almacenamientoFoto;
+    @Mock ApplicationEventPublisher eventos;
 
     private MedicoService service;
 
     @BeforeEach
     void setUp() {
         service = new MedicoService(medicoRepository, usuarioRepository, rolRepository,
-                centroRepository, especialidadRepository, passwordEncoder, almacenamientoFoto, org.mockito.Mockito.mock(org.springframework.context.ApplicationEventPublisher.class));
+                centroRepository, especialidadRepository, passwordEncoder, almacenamientoFoto, eventos);
     }
 
     // ---------- US-MED-03 ----------
@@ -127,26 +131,103 @@ class MedicoServiceTest {
         when(medicoRepository.save(medico)).thenReturn(medico);
 
         PerfilMedicoResponse perfil = service.actualizarPerfil(USERNAME,
-                new ActualizarPerfilRequest("  Cardiologo con 10 anios  ", 10, "CMP-12345", List.of(2), null, null));
+                new ActualizarPerfilRequest("  Cardiologo con 10 anios  ", 10, "CMP-12345", List.of(2), null, null, null));
 
         assertThat(perfil.biografia()).isEqualTo("Cardiologo con 10 anios");
         assertThat(perfil.aniosExperiencia()).isEqualTo(10);
         assertThat(perfil.especialidadIds()).containsExactly(2);
         assertThat(perfil.estadoColegiatura()).isEqualTo(EstadoColegiatura.VERIFICADA);
+        assertThat(perfil.estadoPerfil()).isEqualTo(EstadoPerfilMedico.APROBADO);
+        verify(eventos).publishEvent(new DirectorioMedicoCambiadoEvent(1));
     }
 
     @Test
-    void cambiarColegiaturaVuelveAPendienteVerificacion() {
+    void cambiarNombresEnPerfilAprobadoDevuelveAPendienteRevision() {
+        Medico medico = medicoExistente();
+        when(medicoRepository.findByUsuarioUsername(USERNAME)).thenReturn(Optional.of(medico));
+        when(medicoRepository.save(medico)).thenReturn(medico);
+
+        PerfilMedicoResponse perfil = service.actualizarPerfil(USERNAME,
+                new ActualizarPerfilRequest("Bio", 10, "CMP-12345", List.of(), "Ana Maria", "Quispe", null));
+
+        assertThat(perfil.nombres()).isEqualTo("Ana Maria");
+        assertThat(perfil.estadoPerfil()).isEqualTo(EstadoPerfilMedico.PENDIENTE_REVISION);
+        assertThat(perfil.estadoColegiatura()).isEqualTo(EstadoColegiatura.VERIFICADA);
+        verify(eventos).publishEvent(new DirectorioMedicoCambiadoEvent(1));
+    }
+
+    @Test
+    void cambiarApellidosEnPerfilAprobadoDevuelveAPendienteRevision() {
+        Medico medico = medicoExistente();
+        when(medicoRepository.findByUsuarioUsername(USERNAME)).thenReturn(Optional.of(medico));
+        when(medicoRepository.save(medico)).thenReturn(medico);
+
+        PerfilMedicoResponse perfil = service.actualizarPerfil(USERNAME,
+                new ActualizarPerfilRequest("Bio", 10, "CMP-12345", List.of(), "Ana", "Rojas", null));
+
+        assertThat(perfil.apellidos()).isEqualTo("Rojas");
+        assertThat(perfil.estadoPerfil()).isEqualTo(EstadoPerfilMedico.PENDIENTE_REVISION);
+        verify(eventos).publishEvent(new DirectorioMedicoCambiadoEvent(1));
+    }
+
+    @Test
+    void guardarSinCambiarIdentidadNiColegiaturaConservaEstadoAprobado() {
+        Medico medico = medicoExistente();
+        when(medicoRepository.findByUsuarioUsername(USERNAME)).thenReturn(Optional.of(medico));
+        when(medicoRepository.save(medico)).thenReturn(medico);
+
+        PerfilMedicoResponse perfil = service.actualizarPerfil(USERNAME,
+                new ActualizarPerfilRequest("Nueva bio", 12, "CMP-12345", List.of(), "Ana", "Quispe", "+51 1 555 0100"));
+
+        assertThat(perfil.estadoPerfil()).isEqualTo(EstadoPerfilMedico.APROBADO);
+        assertThat(perfil.estadoColegiatura()).isEqualTo(EstadoColegiatura.VERIFICADA);
+        assertThat(perfil.contacto()).isEqualTo("+51 1 555 0100");
+    }
+
+    @Test
+    void cambiarColegiaturaVuelveAPendienteVerificacionYRevision() {
         Medico medico = medicoExistente();
         when(medicoRepository.findByUsuarioUsername(USERNAME)).thenReturn(Optional.of(medico));
         when(medicoRepository.existsByColegiaturaAndIdNot("CMP-99999", 1)).thenReturn(false);
         when(medicoRepository.save(medico)).thenReturn(medico);
 
         PerfilMedicoResponse perfil = service.actualizarPerfil(USERNAME,
-                new ActualizarPerfilRequest("", null, "cmp-99999", List.of(), null, null));
+                new ActualizarPerfilRequest("", null, "cmp-99999", List.of(), null, null, null));
 
         assertThat(perfil.colegiatura()).isEqualTo("CMP-99999");
         assertThat(perfil.estadoColegiatura()).isEqualTo(EstadoColegiatura.PENDIENTE_VERIFICACION);
+        assertThat(perfil.estadoPerfil()).isEqualTo(EstadoPerfilMedico.PENDIENTE_REVISION);
+        verify(eventos).publishEvent(new DirectorioMedicoCambiadoEvent(1));
+    }
+
+    @Test
+    void contactoPublicoAceptaTelefonoCorreoYBorrado() {
+        Medico medico = medicoExistente();
+        when(medicoRepository.findByUsuarioUsername(USERNAME)).thenReturn(Optional.of(medico));
+        when(medicoRepository.save(medico)).thenReturn(medico);
+
+        PerfilMedicoResponse conCorreo = service.actualizarPerfil(USERNAME,
+                new ActualizarPerfilRequest("", null, "CMP-12345", List.of(), "Ana", "Quispe", "  consultorio@clinica.pe  "));
+        assertThat(conCorreo.contacto()).isEqualTo("consultorio@clinica.pe");
+
+        PerfilMedicoResponse borrado = service.actualizarPerfil(USERNAME,
+                new ActualizarPerfilRequest("", null, "CMP-12345", List.of(), "Ana", "Quispe", "   "));
+        assertThat(borrado.contacto()).isNull();
+    }
+
+    @Test
+    void contactoPublicoRechazaFormatoOLongitudInvalida() {
+        Medico medico = medicoExistente();
+        when(medicoRepository.findByUsuarioUsername(USERNAME)).thenReturn(Optional.of(medico));
+
+        assertThatThrownBy(() -> service.actualizarPerfil(USERNAME,
+                new ActualizarPerfilRequest("", null, "CMP-12345", List.of(), "Ana", "Quispe", "texto sin formato")))
+                .isInstanceOf(ValidacionException.class);
+
+        assertThatThrownBy(() -> service.actualizarPerfil(USERNAME,
+                new ActualizarPerfilRequest("", null, "CMP-12345", List.of(), "Ana", "Quispe", "a".repeat(115) + "@uni.pe")))
+                .isInstanceOf(ValidacionException.class);
+        verify(medicoRepository, never()).save(any());
     }
 
     @Test
@@ -156,7 +237,7 @@ class MedicoServiceTest {
         when(medicoRepository.existsByColegiaturaAndIdNot("CMP-99999", 1)).thenReturn(true);
 
         assertThatThrownBy(() -> service.actualizarPerfil(USERNAME,
-                new ActualizarPerfilRequest("", null, "CMP-99999", List.of(), null, null)))
+                new ActualizarPerfilRequest("", null, "CMP-99999", List.of(), null, null, null)))
                 .isInstanceOf(ConflictoException.class);
         verify(medicoRepository, never()).save(any());
     }
@@ -169,7 +250,7 @@ class MedicoServiceTest {
                 .thenReturn(List.of(especialidad(3, "Homeopatia", false)));
 
         assertThatThrownBy(() -> service.actualizarPerfil(USERNAME,
-                new ActualizarPerfilRequest("", null, "CMP-12345", List.of(3), null, null)))
+                new ActualizarPerfilRequest("", null, "CMP-12345", List.of(3), null, null, null)))
                 .isInstanceOf(ValidacionException.class)
                 .hasMessageContaining("no esta habilitada");
     }
@@ -184,7 +265,7 @@ class MedicoServiceTest {
         when(medicoRepository.save(medico)).thenReturn(medico);
 
         PerfilMedicoResponse perfil = service.actualizarPerfil(USERNAME,
-                new ActualizarPerfilRequest("", null, "CMP-12345", List.of(3), null, null));
+                new ActualizarPerfilRequest("", null, "CMP-12345", List.of(3), null, null, null));
 
         assertThat(perfil.especialidadIds()).containsExactly(3);
     }
@@ -196,7 +277,7 @@ class MedicoServiceTest {
         when(especialidadRepository.findAllById(any())).thenReturn(List.of());
 
         assertThatThrownBy(() -> service.actualizarPerfil(USERNAME,
-                new ActualizarPerfilRequest("", null, "CMP-12345", List.of(99), null, null)))
+                new ActualizarPerfilRequest("", null, "CMP-12345", List.of(99), null, null, null)))
                 .isInstanceOf(ValidacionException.class)
                 .hasMessageContaining("no existe");
     }
@@ -277,8 +358,11 @@ class MedicoServiceTest {
         Medico medico = new Medico();
         medico.setId(1);
         medico.setUsuario(usuario);
+        medico.setNombres("Ana");
+        medico.setApellidos("Quispe");
         medico.setColegiatura("CMP-12345");
         medico.setEstadoColegiatura(EstadoColegiatura.VERIFICADA);
+        medico.setEstadoPerfil(EstadoPerfilMedico.APROBADO);
         medico.setEspecialidades(new java.util.HashSet<>(Set.of()));
         return medico;
     }

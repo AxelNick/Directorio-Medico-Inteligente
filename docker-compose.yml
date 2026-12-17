@@ -24,6 +24,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: password123
       APP_UPLOADS_DIR: /app/uploads
       SPRING_JPA_SHOW_SQL: "false"
+      APP_DEMO_ADMIN_LOGIN_ENABLED: "${APP_DEMO_ADMIN_LOGIN_ENABLED:-false}"
       # Administrador de prueba propio (opcional, desde el .env local; nunca versionado).
       APP_ADMIN_BOOTSTRAP_USERNAME: ${APP_ADMIN_BOOTSTRAP_USERNAME:-}
       APP_ADMIN_BOOTSTRAP_PASSWORD: ${APP_ADMIN_BOOTSTRAP_PASSWORD:-}

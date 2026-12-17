@@ -1,9 +1,9 @@
-# Estructura de Desglose de Trabajo (WBS) y Backlog para Taiga
+# Estructura de Desglose de Trabajo (WBS) y Backlog del Proyecto
 
 **Proyecto:** Directorio Médico Inteligente  
 **Institución:** Universidad Nacional de Ingeniería (UNI)  
-**URL Taiga:** [http://159.195.245.124:8085/project/sistema-citas-medicas/](http://159.195.245.124:8085/project/sistema-citas-medicas/)  
-**Stack Tecnológico:** Java 21 | Spring Boot | React | TypeScript | Tailwind CSS | PostgreSQL | Flyway | Docker Compose | Spring Security (JWT) | Spring AOP | LLM API  
+**Seguimiento versionado:** [Registro de historias en GitHub](qa/seguimiento-historias.md)  
+**Stack Tecnológico:** Java 25 | Spring Boot 4.1.1 | React 18 | TypeScript | Tailwind CSS | PostgreSQL 15 | Hibernate (`ddl-auto=update`) y `DatosIniciales` | Docker Compose | Spring Security (JWT) | Spring AOP | LLM API  
 **Alcance:** 22 Historias de Usuario organizadas en 5 Épicas y distribuidas en 5 Sprints.
 
 ---
@@ -93,12 +93,12 @@ Esta sección describe las funciones que debe proporcionar el Directorio Médico
 ## 2. Épicas e Historias de Usuario
 
 ### ÉPICA 1: Arquitectura Base, Seguridad (JWT) y Capa Transversal (AOP) *(4 US)*
-> **Objetivo:** Configuración del entorno de desarrollo con Docker Compose, PostgreSQL y Flyway; autenticación con Spring Security + JWT para médicos y administradores; auditoría transversal con Spring AOP.
+> **Objetivo:** Configuración del entorno de desarrollo con Docker Compose, PostgreSQL, Hibernate (`ddl-auto=update`) y `DatosIniciales`; autenticación con Spring Security + JWT para médicos y administradores; auditoría transversal con Spring AOP.
 
 #### US-1.1: Inicialización del Proyecto, Infraestructura e Integración Base
-* **Descripción:** Como desarrollador, quiero configurar el entorno base con Docker Compose, PostgreSQL, Flyway, Spring Boot y React con Tailwind CSS para contar con una infraestructura de desarrollo lista para construir el sistema.
-* **Detalle Técnico:** Setup de Spring Boot (Java 21), React + TypeScript con Tailwind CSS, migraciones Flyway y `docker-compose.yml` para PostgreSQL.
-* **Etiquetas (Tags):** `docker`, `postgresql`, `flyway`, `java21`, `spring-boot`, `react`, `typescript`, `tailwind`
+* **Descripción:** Como desarrollador, quiero configurar el entorno base con Docker Compose, PostgreSQL, Hibernate (`ddl-auto=update`), `DatosIniciales`, Spring Boot y React con Tailwind CSS para contar con una infraestructura de desarrollo lista para construir el sistema.
+* **Detalle Técnico:** Setup de Spring Boot (Java 25), React + TypeScript con Tailwind CSS, generación de esquema mediante Hibernate (`ddl-auto=update`), carga inicial idempotente con `DatosIniciales` y `docker-compose.yml` para PostgreSQL.
+* **Etiquetas (Tags):** `docker`, `postgresql`, `hibernate`, `java25`, `spring-boot`, `react`, `typescript`, `tailwind`
 * **Puntos de Historia:**
   * UX / Design: 0 pts
   * Frontend: 1 pt
@@ -119,8 +119,8 @@ Esta sección describe las funciones que debe proporcionar el Directorio Médico
 #### US-ADM-01: Autenticación con Privilegios (`ROLE_ADMIN`)
 * **Requisito asociado:** RF-ADM-01
 * **Descripción:** Como administrador, quiero iniciar sesión con un rol protegido para gestionar la plataforma con la seguridad requerida.
-* **Detalle Técnico:** Usuario administrador sembrado vía Flyway, login con JWT de rol `ROLE_ADMIN` y rutas protegidas `/admin/**` en Spring Security y React Router.
-* **Etiquetas (Tags):** `java21`, `spring-boot`, `jwt`, `flyway`, `react`, `typescript`
+* **Detalle Técnico:** Usuario administrador sembrado vía `DatosIniciales` (habilitado solo en entorno local o mediante variables de provisión `APP_ADMIN_BOOTSTRAP_*`), login con JWT de rol `ROLE_ADMIN` y rutas protegidas `/admin/**` y `/api/v1/admin/**` en Spring Security y React Router.
+* **Etiquetas (Tags):** `java25`, `spring-boot`, `jwt`, `hibernate`, `react`, `typescript`
 * **Puntos de Historia:**
   * UX / Design: 0 pts
   * Frontend: 1 pt
@@ -146,7 +146,7 @@ Esta sección describe las funciones que debe proporcionar el Directorio Médico
 #### US-MED-02: Gestión de Carta de Presentación y Perfil Profesional
 * **Requisito asociado:** RF-MED-02
 * **Descripción:** Como médico, quiero crear y actualizar mi biografía, años de experiencia, fotografía y datos públicos para mantener mi presentación atractiva.
-* **Detalle Técnico:** Endpoints `GET/PUT /medicos/me/perfil`, carga de fotografía de perfil, validaciones de campos y formulario de edición en React.
+* **Detalle Técnico:** Endpoints `GET/PUT /medicos/me/perfil` (incluyendo `estadoPerfil` y `contacto` público con validación de formato y longitud), carga de fotografía de perfil (`PUT /medicos/me/foto`), regla de vuelta a `PENDIENTE_REVISION` ante cambios de identidad o colegiatura, y formulario de edición en React.
 * **Etiquetas (Tags):** `java21`, `spring-boot`, `postgresql`, `react`, `typescript`, `tailwind`
 * **Puntos de Historia:**
   * UX / Design: 1 pt

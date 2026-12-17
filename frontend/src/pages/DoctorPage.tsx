@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { backendAssetUrl, type CareCenter, type MedicalProfile, type Specialty } from '../data/api'
 import { service } from '../data/service'
+import { contactError, normalizeContact } from '../data/contact'
 import { AppShell, Notice, fieldClass, primaryClass, secondaryClass } from '../components/AppShell'
 import { useSession } from '../session/SessionContext'
 import { ProfileStatusBadge, profileStatusHint, returnedToReview } from '../components/medico/ProfileStatus'
@@ -40,13 +41,15 @@ export function DoctorPage() {
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!profile) return
+    const contactProblem = contactError(profile.contacto)
+    if (contactProblem) { setError(contactProblem); setNotice(''); return }
     setBusy(true); setError(''); setNotice(''); setReturned(false)
     try {
       const saved = await service.updateProfile(token, {
         nombres: profile.nombres?.trim() ?? '', apellidos: profile.apellidos?.trim() ?? '',
         biografia: profile.biografia.trim(), aniosExperiencia: profile.aniosExperiencia,
         colegiatura: profile.colegiatura.trim(), especialidadIds: profile.especialidadIds,
-        contacto: profile.contacto?.trim() || null,
+        contacto: normalizeContact(profile.contacto),
       })
       const sentToReview = returnedToReview(profile.estadoPerfil, saved.estadoPerfil)
       setProfile(saved); setReturned(sentToReview)
@@ -107,7 +110,7 @@ export function DoctorPage() {
           </div>
           <div><label htmlFor="bio" className="mb-2 block text-sm font-bold">Biografía</label><textarea id="bio" className={`${fieldClass} min-h-36`} value={profile.biografia} onChange={(event) => setProfile({ ...profile, biografia: event.target.value })} maxLength={2000} /><p className="mt-1 text-right text-xs text-[#78909a]">{profile.biografia.length}/2000</p></div>
           <div className="grid gap-5 sm:grid-cols-2"><div><label htmlFor="years" className="mb-2 block text-sm font-bold">Años de experiencia</label><input id="years" type="number" min="0" max="70" className={fieldClass} value={profile.aniosExperiencia ?? ''} onChange={(event) => setProfile({ ...profile, aniosExperiencia: event.target.value === '' ? null : Number(event.target.value) })} /></div><div><label htmlFor="license" className="mb-2 block text-sm font-bold">Colegiatura</label><input id="license" className={fieldClass} value={profile.colegiatura} onChange={(event) => setProfile({ ...profile, colegiatura: event.target.value })} required maxLength={20} /></div></div>
-          <div><label htmlFor="contacto" className="mb-2 block text-sm font-bold">Contacto público (opcional)</label><input id="contacto" className={fieldClass} value={profile.contacto ?? ''} onChange={(event) => setProfile({ ...profile, contacto: event.target.value })} maxLength={120} autoComplete="off" /><p className="mt-1 text-xs text-[#78909a]">Se muestra en tu ficha pública. Usa un teléfono o correo profesional.</p></div>
+          <div><label htmlFor="contacto" className="mb-2 block text-sm font-bold">Contacto público (opcional)</label><input id="contacto" className={fieldClass} value={profile.contacto ?? ''} onChange={(event) => setProfile({ ...profile, contacto: event.target.value })} maxLength={120} autoComplete="off" /><p className="mt-1 text-xs text-[#78909a]">Se muestra en tu ficha pública. Debe ser un teléfono o un correo profesional.</p></div>
           <div><p className="mb-2 text-sm font-bold">Especialidades activas</p>{active.length === 0 ? <p className="text-sm text-[#708591]">El catálogo aún no tiene especialidades disponibles.</p> : <div className="grid gap-3 sm:grid-cols-2">{active.map((item) => <label key={item.id} className="flex items-start gap-3 rounded-xl border border-[#dce9e9] p-3 text-sm"><input type="checkbox" className="mt-1 accent-[#0F8B8D]" checked={profile.especialidadIds.includes(item.id)} onChange={(event) => setProfile({ ...profile, especialidadIds: event.target.checked ? [...profile.especialidadIds, item.id] : profile.especialidadIds.filter((id) => id !== item.id) })} /><span>{item.nombre}</span></label>)}</div>}</div>
           <button type="submit" className={primaryClass} disabled={busy}>Guardar perfil</button>
         </form>

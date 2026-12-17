@@ -24,5 +24,8 @@ public record ActualizarPerfilRequest(
         List<Integer> especialidadIds,
 
         @Size(max = 100) String nombres,
-        @Size(max = 100) String apellidos
+        @Size(max = 100) String apellidos,
+
+        @Size(max = 120, message = "El contacto publico no puede superar 120 caracteres")
+        String contacto
 ) {}

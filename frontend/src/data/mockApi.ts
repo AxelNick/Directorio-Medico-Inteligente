@@ -4,6 +4,7 @@ import {
   type PageResponse, type ProfileInput, type Review, type ReviewInput, type ReviewPage, type ReviewStatus, type Role, type Session,
   type Specialty, type TriageResponse,
 } from './api'
+import { contactError, normalizeContact } from './contact'
 import { createMockAuditRepository } from '../demo/mockAuditRepository'
 
 // Todos los valores de este archivo son ficticios y se cargan únicamente en desarrollo.
@@ -95,7 +96,6 @@ function profileFor(token: string) {
 interface DemoDoctor { id: number; nombres: string; apellidos: string; colegiatura: string; especialidadIds: number[]; biografia: string; aniosExperiencia: number; centros: CareCenter[]; contacto: string | null }
 interface DemoReview extends Review { medicoId: number; paciente: string }
 
-const MAX_CONTACT = 120
 const DEMO_NAMES = ['Ana María', 'Luis Fernando', 'Carla', 'Jorge', 'Rosa', 'Miguel', 'Lucía', 'Pedro', 'Elena', 'Diego', 'Marta', 'Raúl']
 const DEMO_SURNAMES = ['Demo Quispe', 'Prueba Rojas', 'Ficticia Mendoza', 'Simulado Paredes', 'Ejemplo Valdivia', 'Muestra Salazar', 'Modelo Cárdenas', 'Piloto Huamán', 'Ficticio Torres', 'Demo Vargas', 'Prueba Ccori', 'Ejemplo Rivas']
 const DEMO_CITIES = ['Lima', 'Arequipa', 'Cusco', 'Lima', 'Trujillo', 'Lima']
@@ -257,12 +257,14 @@ export const mockApi = {
     const s = store()
     if (Object.entries(s.profiles).some(([user, item]) => user !== username && item.colegiatura.toLowerCase() === value.colegiatura.toLowerCase())) throw new ApiError(409, 'Esa colegiatura ya está registrada.')
     if (value.especialidadIds.some((id) => !s.specialties.some((item) => item.id === id && item.habilitada))) throw new ApiError(400, 'Selecciona solo especialidades activas.')
-    if ((value.contacto ?? '').length > MAX_CONTACT) throw new ApiError(400, `El contacto admite hasta ${MAX_CONTACT} caracteres.`)
+    const contactProblem = contactError(value.contacto)
+    if (contactProblem) throw new ApiError(400, contactProblem)
     const before = s.profiles[username]
     const differs = (current: string | null | undefined, sent: string | null | undefined) => sent !== undefined && (current ?? '') !== (sent ?? '')
     const identityChanged = differs(before.nombres, value.nombres) || differs(before.apellidos, value.apellidos)
     const licenseChanged = before.colegiatura.toLowerCase() !== value.colegiatura.toLowerCase()
     const next: MedicalProfile = { ...before, ...copy(value) }
+    if (value.contacto !== undefined) next.contacto = normalizeContact(value.contacto)
     // Regla de moderación: un perfil aprobado vuelve a revisión si cambia la identidad o la colegiatura.
     if (before.estadoPerfil === 'APROBADO' && (identityChanged || licenseChanged)) next.estadoPerfil = 'PENDIENTE_REVISION'
     if (licenseChanged) next.estadoColegiatura = 'PENDIENTE_VERIFICACION'
