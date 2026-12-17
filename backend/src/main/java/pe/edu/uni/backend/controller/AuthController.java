@@ -1,6 +1,8 @@
 package pe.edu.uni.backend.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -45,11 +47,17 @@ public class AuthController {
     @Autowired
     private UsuarioRepository usuarioRepository;
 
-    @Value("${app.demo-admin-login.enabled:true}")
+    @Value("${app.demo-admin-login.enabled:false}")
     private boolean demoAdminLoginEnabled;
 
     /** US-MED-01/03: crea usuario + perfil medico con colegiatura PENDIENTE_VERIFICACION. */
     @PostMapping("/register")
+    @Operation(summary = "Registrar médico", description = "Crea la cuenta ROLE_MEDICO y su perfil con colegiatura en PENDIENTE_VERIFICACION")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Médico registrado correctamente"),
+            @ApiResponse(responseCode = "400", description = "Datos de registro inválidos"),
+            @ApiResponse(responseCode = "409", description = "Correo electrónico o colegiatura ya registrados")
+    })
     public ResponseEntity<RegistroMedicoResponse> register(@Valid @RequestBody RegistroMedicoRequest request) {
         RegistroMedicoResponse creado = medicoService.registrar(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(creado);
@@ -57,6 +65,12 @@ public class AuthController {
 
     /** Alta de paciente sin perfil clinico ni permisos de historial. */
     @PostMapping("/register/paciente")
+    @Operation(summary = "Registrar paciente", description = "Crea una cuenta pública con rol ROLE_PACIENTE")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Paciente registrado correctamente"),
+            @ApiResponse(responseCode = "400", description = "Datos de registro inválidos"),
+            @ApiResponse(responseCode = "409", description = "Correo electrónico ya registrado")
+    })
     public ResponseEntity<RegistroPacienteResponse> registerPatient(
             @Valid @RequestBody RegistroPacienteRequest request) {
         RegistroPacienteResponse creado = pacienteService.registrar(request);
@@ -64,6 +78,12 @@ public class AuthController {
     }
 
     @PostMapping("/login")
+    @Operation(summary = "Iniciar sesión", description = "Valida credenciales y emite un token JWT Bearer")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Autenticación exitosa con token JWT"),
+            @ApiResponse(responseCode = "400", description = "Solicitud inválida o cuerpo ilegible"),
+            @ApiResponse(responseCode = "401", description = "Credenciales inválidas o cuenta deshabilitada")
+    })
     public ResponseEntity<?> login(@RequestBody Map<String, String> request) {
         String username = request.get("username");
         String password = request.get("password");
@@ -98,6 +118,12 @@ public class AuthController {
 
     /** GET /auth/me: requerido por el frontend para validar sesion y rol activo */
     @GetMapping("/me")
+    @Operation(summary = "Consultar identidad actual", description = "Devuelve el usuario y rol activo del token JWT")
+    @SecurityRequirement(name = "bearerAuth")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Identidad de la sesión autenticada"),
+            @ApiResponse(responseCode = "401", description = "No autenticado, token inválido o cuenta deshabilitada")
+    })
     public ResponseEntity<?> me(Authentication auth) {
         if (auth == null || !auth.isAuthenticated()) {
             return ResponseEntity.status(401).body(Map.of("mensaje", "No autenticado"));
