@@ -79,7 +79,7 @@ public class ManejadorGlobalExcepciones {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> inesperado(Exception ex) {
-        log.error("Error inesperado en API REST: {}", ex.getClass().getSimpleName());
+        log.error("Error inesperado en API REST ({}): {}", ex.getClass().getSimpleName(), ex.getMessage(), ex);
         return cuerpo(HttpStatus.INTERNAL_SERVER_ERROR, "Ocurrio un error interno en el servidor");
     }
 
