@@ -24,9 +24,22 @@ npm run build
 npm run dev:api     # contra el backend real
 ```
 
+## Verificación sobre `main` (17/12/2026)
+
+Tras los PR #32, #34, #36 y #37, en `frontend/` con `npm ci`:
+
+| Comando | Resultado |
+| --- | --- |
+| `npm audit --omit=dev` | 0 vulnerabilidades (`npm ci` también reporta 0) |
+| `npm run test` | 7 archivos, 41 pruebas aprobadas |
+| `npm run build` | `tsc --noEmit` y `vite build` correctos (Vite 7.3.8, 84 módulos) |
+| `npm run test:demo` | Aprobado, sin red real |
+| `npm run test:browser` | No ejecutado: Playwright no tenía el navegador instalado (`npx playwright install`) y la prueba necesita la API real en marcha |
+
+Dependencias relevantes: `react-router-dom` 7.18.8, `vite` 7.3.8, `vitest` 5.1.2.
+
 ## Pendiente de registrar
 
-- Resultado de `npm run test` y `npm run build` en `main` tras el PR #32.
 - Prueba con la API real de guardar contacto válido e inválido y de la vuelta a revisión del perfil.
-- Salida de `npm audit --omit=dev` (tarea 6).
+- Ejecución de B-05 con el proveedor simulado local.
 - Capturas de las pantallas con la API real.
