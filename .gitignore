@@ -30,3 +30,6 @@ replay_pid*
 .env
 .env.*
 !.env.example
+
+# Presentación de sustentación (LaTeX, capturas y credenciales de prueba)
+/presentacion/

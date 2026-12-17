@@ -8,7 +8,7 @@ import type { SpecialtyRef } from '../../data/api'
 export function TriageFallback({ orientacion, especialidad }: { orientacion: string | null; especialidad: SpecialtyRef | null }) {
   const valid = especialidad !== null && Number.isInteger(especialidad.id) && especialidad.id > 0
   return <div role="status" className="rounded-xl border border-[#ecd29a] bg-[#fff8e6] p-4 text-[#6b4b00]">
-    <p className="font-bold">El asistente no está disponible en este momento.</p>
+    <p className="font-bold">No estoy disponible en este momento.</p>
     {orientacion && <p className="mt-1">{orientacion}</p>}
     {valid && <p className="mt-1">El directorio se abrirá filtrado por <span className="font-bold">{especialidad.nombre}</span>.</p>}
     <Link to={valid ? `/directorio?especialidadId=${especialidad.id}` : '/directorio'}

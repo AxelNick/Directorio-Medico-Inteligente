@@ -11,7 +11,7 @@ function show(props: Parameters<typeof TriageFallback>[0]) {
 describe('TriageFallback', () => {
   it('avisa que el asistente no está disponible', () => {
     show({ orientacion: null, especialidad: null })
-    expect(screen.getByRole('status').textContent).toContain('El asistente no está disponible')
+    expect(screen.getByRole('status').textContent).toContain('No estoy disponible')
   })
 
   it('abre el directorio sin filtro cuando no hay especialidad', () => {

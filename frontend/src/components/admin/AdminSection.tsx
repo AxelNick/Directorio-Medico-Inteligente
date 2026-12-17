@@ -8,6 +8,7 @@ const SECTIONS = [
   { to: '/admin/usuarios', label: 'Usuarios', end: false },
   { to: '/admin/resenas', label: 'Reseñas', end: false },
   { to: '/admin/auditoria', label: 'Auditoría', end: false },
+  { to: '/admin/asistente', label: 'Asistente', end: false },
 ]
 
 /** Marco común del área administrativa: cabecera de la aplicación y menú de secciones. */
