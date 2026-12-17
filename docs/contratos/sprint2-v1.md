@@ -1,6 +1,6 @@
 # Sprint 2 — contrato propuesto para integrar el frontend
 
-**Estado:** el código backend incluye registro médico y de paciente, login contra usuarios, `GET /auth/me`, perfil, centros y catálogo. El flujo de paciente se probó localmente contra PostgreSQL; la integración HTTP completa del resto de Sprint 2 aún no se ha verificado. El frontend funciona en desarrollo con un adaptador de datos ficticios; producción usa el cliente HTTP. El [registro de paciente](registro-paciente-v1.md) tiene contrato separado. [Historias del WBS](../wbs-taiga.md): US-MED-01 a 05, US-ADM-01 y US-ADM-03.
+**Estado:** implementado en backend y frontend (registro médico y de paciente, login JWT contra `usuarios`, `GET /auth/me`, perfil con `estadoPerfil` y `contacto`, centros y catálogo). El [registro de paciente](registro-paciente-v1.md) tiene contrato separado. [Historias del WBS](../wbs.md): US-MED-01 a 05, US-ADM-01 y US-ADM-03.
 
 ## Cuentas y datos de prueba del frontend
 
@@ -24,7 +24,7 @@ Para probar el contrato HTTP contra el backend real, en `frontend/` ejecuta `npm
 | `POST /auth/login` | `{ "username": "correo", "password": "..." }` → `200` con `{ "token": "JWT" }`; `401` para credenciales inválidas, incluidas cuentas inexistentes. |
 | `GET /auth/me` | Con `Authorization: Bearer <JWT>` → `{ "username": "correo", "rol": "ROLE_MEDICO" }`, `ROLE_ADMIN` o `ROLE_PACIENTE`. El filtro comprueba que el usuario siga habilitado y toma el rol vigente de la base; una cuenta deshabilitada devuelve `401` en esta ruta. |
 
-El frontend guarda solo el token en `sessionStorage` durante la pestaña. Al recargar consulta de nuevo `GET /auth/me` y elimina el token si falla; **Inicio → Mi área** regresa al panel del rol activo. Al salir elimina el token. En la demo, las cuentas fijas se revalidan localmente; una cuenta médica recién registrada deja de existir al recargar. Acordar expiración de JWT, tratamiento de sesión en producción y provisión segura del administrador. La V1 aplicada contiene una cuenta/clave de ejemplo que no debe usarse como cuenta real.
+El frontend guarda solo el token en `sessionStorage` durante la pestaña. Al recargar consulta de nuevo `GET /auth/me` y elimina el token si falla; **Inicio → Mi área** regresa al panel del rol activo. Al salir elimina el token. En la demo, las cuentas fijas se revalidan localmente; una cuenta médica recién registrada deja de existir al recargar. La cuenta administrativa de demostración (`admin@uni.edu.pe`) está **desactivada por defecto** (`app.demo-admin-login.enabled=false`) y solo se habilita en el perfil `local` mediante `DatosIniciales`; en producción se provisiona el administrador con `APP_ADMIN_BOOTSTRAP_USERNAME` y `APP_ADMIN_BOOTSTRAP_PASSWORD`.
 
 ## Autogestión y catálogo
 
@@ -32,7 +32,7 @@ Todas las rutas siguientes requieren JWT. `/medicos/me/**` exige `ROLE_MEDICO` y
 
 | Método y ruta | Respuesta / cuerpo esperado |
 | --- | --- |
-| `GET/PUT /medicos/me/perfil` | Objeto `Perfil` descrito abajo. En `PUT` se envían `biografia`, `aniosExperiencia`, `colegiatura`, `especialidadIds`; devuelve el perfil actualizado. |
+| `GET/PUT /medicos/me/perfil` | Objeto `Perfil` descrito abajo. En `PUT` se envían `nombres`, `apellidos`, `biografia`, `aniosExperiencia`, `colegiatura`, `especialidadIds` y `contacto` (opcional, máx. 120 caracteres, teléfono o correo profesional); devuelve el perfil actualizado con `estadoPerfil` y `estadoColegiatura`. Si un perfil `APROBADO` cambia `nombres`, `apellidos` o `colegiatura`, vuelve a `PENDIENTE_REVISION`, se registra en auditoría y se limpia la caché del directorio. |
 | `PUT /medicos/me/foto` | `multipart/form-data` con campo `foto` (JPG, PNG o WebP; máximo propuesto 1 MB) → perfil actualizado con `fotoUrl`. Backend debe validar tipo y tamaño y devolver una URL segura. |
 | `GET /especialidades` | Arreglo de `{ "id": 1, "nombre": "Cardiología", "habilitada": true }`; el selector médico solo presenta las activas. |
 | `GET /admin/especialidades` | Arreglo con activas y deshabilitadas. |
@@ -43,7 +43,7 @@ Todas las rutas siguientes requieren JWT. `/medicos/me/**` exige `ROLE_MEDICO` y
 | `PUT /medicos/me/centros/{id}` | Mismo objeto sin `id` → centro actualizado; solo de su propietario. |
 | `DELETE /medicos/me/centros/{id}` | `204` sin cuerpo; solo de su propietario. |
 
-`Perfil`: `{ "biografia": "...", "aniosExperiencia": 5, "fotoUrl": null, "colegiatura": "...", "estadoColegiatura": "PENDIENTE_VERIFICACION", "especialidadIds": [1] }`. `aniosExperiencia` y `fotoUrl` admiten `null`. La ruta, el tamaño y el almacenamiento de fotografía son propuestas para acordar; el adaptador de prueba usa una imagen local en el navegador. La colegiatura debe ser única y empezar pendiente; su verificación administrativa pertenece a US-ADM-02 (Sprint 3).
+`Perfil`: `{ "nombres": "Ana", "apellidos": "Quispe", "biografia": "...", "aniosExperiencia": 5, "fotoUrl": null, "colegiatura": "...", "estadoColegiatura": "PENDIENTE_VERIFICACION", "estadoPerfil": "PENDIENTE_REVISION", "especialidadIds": [1], "contacto": "+51 1 555 0100" }`. `aniosExperiencia`, `fotoUrl` y `contacto` admiten `null`. La colegiatura debe ser única y empezar pendiente; si cambia en un perfil ya aprobado o verificado, vuelve a `PENDIENTE_VERIFICACION` y el perfil regresa a `PENDIENTE_REVISION` en la cola administrativa (US-ADM-02).
 
 ## Errores y pruebas de integración
 

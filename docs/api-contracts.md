@@ -11,9 +11,13 @@ Documento de referencia compartido para el desarrollo e integración frontend–
 
 ---
 
-## Identidad y fotos del médico — Sprint 2
+## Identidad, contacto público y fotos del médico — Sprint 2
 
-`POST /auth/register` recibe `username`, `password`, `colegiatura`, `nombres` y `apellidos`. Devuelve `201` con `id`, `username` y `estadoColegiatura`. Cada nombre y apellido admite hasta 100 caracteres. `PUT /medicos/me/perfil` acepta los dos campos de identidad juntos y preserva la identidad si ambos se omiten. `GET /medicos/me/perfil` los devuelve, con `null` en perfiles anteriores sin completar. La fotografía se sube con `PUT /medicos/me/foto`, parte multipart `foto`, JPG/PNG/WebP hasta 1 MiB. `fotoUrl` puede ser una ruta bajo `/uploads/fotos/` o una URL HTTPS de objetos.
+- `POST /auth/register` recibe `username`, `password`, `colegiatura`, `nombres` y `apellidos`. Devuelve `201` con `id`, `username` y `estadoColegiatura`. Cada nombre y apellido admite hasta 100 caracteres.
+- `GET /medicos/me/perfil` y `PUT /medicos/me/perfil` incluyen `nombres`, `apellidos`, `biografia`, `aniosExperiencia`, `colegiatura`, `estadoColegiatura`, `estadoPerfil`, `especialidadIds` y `contacto` (opcional). `PUT /medicos/me/perfil` acepta los dos campos de identidad juntos y preserva la identidad si ambos se omiten.
+- **Regla de identidad y re-revisión (Tarea 9):** cuando un médico con `estadoPerfil = APROBADO` modifica `nombres` o `apellidos`, el servidor devuelve automáticamente su `estadoPerfil` a `PENDIENTE_REVISION`. Cuando modifica `colegiatura` (CMP), su `estadoColegiatura` vuelve a `PENDIENTE_VERIFICACION` y, si estaba `APROBADO`, su `estadoPerfil` también regresa a `PENDIENTE_REVISION` para ingresar nuevamente en la cola de pendientes del administrador. Todos los cambios (`nombres`, `apellidos`, `colegiatura`, `estadoColegiatura`, `estadoPerfil`, `contacto`) se registran en auditoría AOP y publican `DirectorioMedicoCambiadoEvent` para invalidar la caché del directorio; el médico sale del directorio público hasta ser aprobado/verificado nuevamente.
+- **Contacto público (Tarea 10):** `contacto` es opcional, admite hasta 120 caracteres y valida formato de teléfono (`+?[0-9\s().-]{7,20}`, mínimo 7 dígitos) o correo profesional (`usuario@dominio.tld`). Enviar `null` o cadena en blanco limpia el campo; cualquier otro formato o exceso de longitud responde `400`. Cambiar solo el contacto no devuelve un perfil aprobado a revisión.
+- La fotografía se sube con `PUT /medicos/me/foto`, parte multipart `foto`, JPG/PNG/WebP hasta 1 MiB. `fotoUrl` puede ser una ruta bajo `/uploads/fotos/` o una URL HTTPS de objetos.
 
 ## Directorio público — Sprint 3
 
@@ -21,7 +25,7 @@ Documento de referencia compartido para el desarrollo e integración frontend–
 
 Los filtros son opcionales y acumulativos. Se exige identidad completa, perfil aprobado y CMP verificada. El nombre acepta términos parciales sin distinguir mayúsculas o tildes, la ciudad se compara completa y el CMP acepta coincidencia parcial. `size` admite 1 a 100, con `page` desde 0. `sort` acepta `apellidos`, `nombres`, `colegiatura` o `id`, más `,asc` o `,desc`. El orden predeterminado usa apellidos, nombres e ID. El filtro de reputación admite 1–5 y usa el promedio sin redondear de reseñas visibles.
 
-`GET /api/v1/directorio/medicos/{medicoId}` devuelve el resumen más biografía, años de experiencia y centros físicos, o `404` si no es publicable. La [especificación del cliente](contratos/cliente-paciente-v1.md) contiene los JSON de respuesta.
+`GET /api/v1/directorio/medicos/{medicoId}` devuelve el resumen más biografía, años de experiencia, centros físicos y `contacto` público (`null` si el médico no lo declaró), o `404` si no es publicable. La [especificación del cliente](contratos/cliente-paciente-v1.md) contiene los JSON de respuesta.
 
 ## Moderación administrativa — Sprint 3 (`ROLE_ADMIN`)
 
@@ -151,3 +155,4 @@ Respuestas: `200` (`AdminResenaResponse`), `400` (estado no permitido), `401`, `
 - `GET /swagger-ui/index.html` (público)
 - `GET /v3/api-docs` (público)
 - Esquema de seguridad: `bearerAuth` (`HTTP Bearer JWT`). Los endpoints `/admin/**` y `/api/v1/admin/**` mantienen autorización estricta `ROLE_ADMIN`.
+- Todas las operaciones de los Sprints 1 a 5 (incluidas las 16 operaciones de `AuthController`, `MedicoController`, `AdminController` y `EspecialidadController`) documentan explícitamente sus códigos de respuesta de error (`400`, `401`, `403`, `404`, `409`).
