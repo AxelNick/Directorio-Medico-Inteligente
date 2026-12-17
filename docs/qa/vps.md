@@ -13,13 +13,14 @@ Revisión hecha con la cuenta del equipo, solo con órdenes de consulta, salvo u
 | Puertos ocupados por otros equipos | 80, 8080, 8083 a 8086, 8096, 7788, 18080, 18081, entre otros. No se tocan |
 | Despliegue anterior | Ya no existen los contenedores ni las imágenes de `dmi-integrante1-uni` (Docker se limpió al reactivar el VPS). Siguen los volúmenes `dmi-integrante1-uni_pgdata` y `dmi-integrante1-uni_uploads`, la release `106483311b5f…` y sus respaldos en `~/dmi-integrante1` |
 
-Pendiente de decidir antes de publicar: **migrar los datos** de esos volúmenes a `dminteligente` o **empezar con una base limpia**.
+Se decidió **empezar con una base limpia**. Los volúmenes antiguos se conservan sin uso por si hiciera falta consultarlos.
 
 ## Publicación `dminteligente`
 
 | Fecha | SHA | Resultado |
 | --- | --- | --- |
-| — | — | Pendiente. Se registrará aquí la verificación desde otra red: inicio de sesión, directorio, asistente, perfiles, reseñas, administración y rutas profundas |
+| 16/12/2026 | `6a2f140` (rama `RamaGustavo`, versión preliminar antes del merge) | Publicada con base limpia. Desde fuera del VPS: `/`, `/directorio`, `/asistente`, `/admin/asistente` y la ruta profunda `/directorio/medico/1` con 200; `/api/salud` disponible; login del administrador 200; asistente simulado y emergencia detectada; panel del asistente con 500/día y 15/min, Gemini encendido sin claves y 404 reglas del filtro. La API (38080) no responde desde fuera y PostgreSQL no tiene puertos publicados. Imágenes etiquetadas `dminteligente-backend:6a2f140…` y `dminteligente-frontend:6a2f140…` |
+| — | merge final en `main` | Pendiente: se redesplegará cuando estén integradas las tareas del equipo |
 
 La publicación es por HTTP en `http://<ip-del-vps>:8090`, **sin HTTPS**.
 
