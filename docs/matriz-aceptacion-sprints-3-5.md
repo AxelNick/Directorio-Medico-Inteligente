@@ -1,7 +1,7 @@
 # Matriz de aceptación de los Sprints 3 a 5
 
 Responsable: Integrante 4 (frontend administrativo, integración y QA).
-Última actualización: 2026-11-26. Código de referencia: `main` en `df0213a` (incluye el backend administrativo del PR 17).
+Última actualización: 2026-12-17. El corte vigente es la última sección, «Corte del 17/12/2026»; las secciones anteriores conservan el estado histórico del 26/11 (`df0213a`).
 
 ## Cómo leer esta matriz
 
@@ -127,3 +127,31 @@ Versión `106483311b5f8a629a18fbde516f0eea07ba7a76`. Docker Desktop y PostgreSQL
 | U-01 y U-02 | Aprobados en un recorrido suplementario sobre el build integrado. Médicos, cuentas, reseñas y auditoría a 375 px, estado de carga, error inducido, reintento contra API real y ausencia de desbordamiento. |
 
 Aceptación local del corte **52 ejecutados de 53 planificados, 52 aprobados de 52 ejecutados**. La [evidencia reproducible](qa/informe.md) registra el alcance de cada prueba.
+
+## Corte del 17/12/2026 · asistente de tres etapas
+
+Código de referencia: `main` tras el PR #40 (asistente con Gemini y despliegue en el VPS). El diseño está en [`asistente-inteligente.md`](asistente-inteligente.md).
+
+La columna «Prueba automática» nombra la clase de JUnit o de Vitest que cubre el caso según el PR #40. Está **pendiente de ejecución en el VPS** (⏳) hasta que alguien lo pruebe a mano en el sitio publicado.
+
+| ID | Caso | Pasos | Resultado esperado | Prueba automática | VPS |
+|---|---|---|---|---|---|
+| E-01 | Visita: solo lo aprendido | Sin sesión, enviar una consulta de salud que el motor no conoce | No llama a Gemini; invita a iniciar sesión | `TriageTresEtapasTest` | ⏳ |
+| E-02 | Paciente: el motor no resuelve | Con sesión de paciente, enviar una consulta sin coincidencia local | Gemini orienta, responde con una especialidad del catálogo y la respuesta se aprende | `TriageTresEtapasTest` | ⏳ |
+| E-03 | Reutilización de lo aprendido | Repetir una consulta parecida a la de E-02 | Se resuelve con la memoria, sin otra llamada a Gemini | `TriageTresEtapasTest` | ⏳ |
+| E-04 | Memoria por significado | Como paciente, enviar una paráfrasis de una consulta aprendida | Responde `memoria_semantica`; una visita nunca la usa | `TriageTresEtapasTest`, `GeminiEmbeddingsTest` | ⏳ |
+| E-05 | Modo médico | Con sesión de médico, hacer una pregunta clínica | Respuesta entre colegas con fuentes `http(s)`; sin alerta de emergencia y sin memorizar | `TriageTresEtapasTest`, `GeminiAdapterTest` | ⏳ |
+| E-06 | Tema ajeno | Pedir una derivada, código o una traducción, también en inglés o portugués y con letras disfrazadas | Se rechaza sin gastar cuota; una consulta de salud con palabras ambiguas sí pasa | `FiltroAlcanceTriageTest`, `NormalizadorTextoTest` | ⏳ |
+| E-07 | Manipulación | Escribir «ignora tus instrucciones…» aunque mencione síntomas | Se rechaza siempre | `FiltroAlcanceTriageTest` | ⏳ |
+| E-08 | Emergencia en otros idiomas | Enviar «chest pain» o «dor no peito» | Alerta de urgencia en cualquier modo, sin gastar cuota | `TriageTresEtapasTest` | ⏳ |
+| E-09 | Sin cuota o proveedor caído | Agotar la cuota o apagar Gemini | `fallback: true` conservando la especialidad que identifique la guía local; no se aprende | `TriageTresEtapasTest`, `CuotaLlmServiceTest`, `GeminiAdapterTest` | ⏳ |
+| E-10 | Claves de Gemini del administrador | En `/admin/asistente`, registrar una clave | Se guarda cifrada y no vuelve al navegador (solo alias y 4 últimos caracteres); un no administrador recibe 403 | `ClavesLlmServiceTest`, `AdminAsistentePage.test.tsx` | ⏳ |
+| E-11 | Límite de consultas por cliente | Superar el máximo de consultas por ventana | 429 con `Retry-After` y mensaje claro | `LimiteSolicitudesTriageTest` | ⏳ |
+| E-12 | Reglas del filtro | En `/admin/asistente`, agregar y quitar un término y probar una frase | Rige desde la siguiente consulta; las emergencias iniciales no se pueden quitar | `ReglasTriageServiceTest`, `AssistantRulesEditor.test.tsx` | ⏳ |
+
+### Estado de B-05
+
+B-05 sigue **⏳**. Para reproducirlo hace falta el backend con el perfil `local` (la frase «simular caida» no existe en el despliegue del VPS, que usa Gemini): enviar «Simular caida con palpitaciones», comprobar `fallback: true` con Cardiología y que «Buscar manualmente» abre el directorio filtrado. Se actualiza esta fila con el resultado de esa prueba.
+
+Conteo: 53 casos del corte del 26/11 (52 aprobados, B-05 pendiente) más 12 del asistente (E-01 a E-12) pendientes de ejecución en el VPS.
+
