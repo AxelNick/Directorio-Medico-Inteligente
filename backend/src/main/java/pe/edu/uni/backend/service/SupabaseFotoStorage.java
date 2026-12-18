@@ -20,7 +20,7 @@ class SupabaseFotoStorage {
     SupabaseFotoStorage(@Value("${app.uploads.supabase-url:}") String base,
             @Value("${app.uploads.supabase-bucket:fotos-medicos}") String bucket,
             @Value("${app.uploads.supabase-key:}") String key) {
-        this.base = base.replaceFirst("/+$", "");
+        this.base = sinBarrasFinales(base);
         this.bucket = bucket;
         this.key = key;
         if (habilitado() && (!URI.create(this.base).getScheme().equals("https")
@@ -74,5 +74,14 @@ class SupabaseFotoStorage {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("La operación de almacenamiento se interrumpió");
         }
+    }
+
+    /** Quita las barras finales sin usar una expresión regular (evita el backtracking de "/+$"). */
+    private static String sinBarrasFinales(String texto) {
+        int fin = texto.length();
+        while (fin > 0 && texto.charAt(fin - 1) == '/') {
+            fin--;
+        }
+        return texto.substring(0, fin);
     }
 }

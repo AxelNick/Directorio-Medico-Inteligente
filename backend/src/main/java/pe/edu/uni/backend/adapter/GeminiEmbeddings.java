@@ -49,7 +49,7 @@ public class GeminiEmbeddings implements EmbeddingsSemanticos {
             Duration timeout, Supplier<List<String>> claves, ZoneId zona, Clock reloj) {
         this.http = http;
         this.json = json;
-        this.endpoint = URI.create(base.replaceAll("/+$", "") + "/models/" + modelo + ":embedContent");
+        this.endpoint = URI.create(sinBarrasFinales(base) + "/models/" + modelo + ":embedContent");
         this.modelo = modelo;
         this.dimensiones = dimensiones;
         this.timeout = timeout;
@@ -174,5 +174,14 @@ public class GeminiEmbeddings implements EmbeddingsSemanticos {
     private Duration hastaReinicio() {
         Instant reinicio = LocalDate.now(reloj.withZone(zona)).plusDays(1).atStartOfDay(zona).toInstant();
         return Duration.between(reloj.instant(), reinicio);
+    }
+
+    /** Quita las barras finales sin usar una expresión regular (evita el backtracking de "/+$"). */
+    private static String sinBarrasFinales(String texto) {
+        int fin = texto.length();
+        while (fin > 0 && texto.charAt(fin - 1) == '/') {
+            fin--;
+        }
+        return texto.substring(0, fin);
     }
 }
