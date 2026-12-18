@@ -57,7 +57,30 @@ Medido localmente con `./mvnw -B clean verify` sobre cada rama del bloque de Ari
 
 ### Resultado final
 
-Pendiente: repetir sobre el commit de entrega de `main` y registrar aquí commit, número de pruebas y cobertura.
+Medido en GitHub Actions sobre `main`, commit `359cb23` (17/12/2026), con todo integrado, incluido el asistente con Gemini (PR #40). Ejecución [50216960666](https://github.com/AxelNick/Directorio-Medico-Inteligente/actions/runs/50216960666), artefacto `jacoco-backend`.
+
+204 pruebas, 0 fallos, 0 errores. Umbral cumplido.
+
+| Paquete | Líneas cubiertas | Líneas totales | Cobertura |
+|---|---:|---:|---:|
+| `adapter` | 425 | 478 | 88,9 % |
+| `aspect` | 82 | 112 | 73,2 % |
+| `config` | 112 | 138 | 81,2 % |
+| `controller` | 72 | 162 | 44,4 % |
+| `dto` | 106 | 109 | 97,2 % |
+| `entity` | 183 | 215 | 85,1 % |
+| `event` | 2 | 2 | 100,0 % |
+| `exception` | 26 | 30 | 86,7 % |
+| `factory` | 19 | 29 | 65,5 % |
+| `repository` | 12 | 38 | 31,6 % |
+| `security` | 73 | 85 | 85,9 % |
+| `service` | 1011 | 1189 | 85,0 % |
+| (raíz) | 1 | 3 | 33,3 % |
+| **Total** | **2124** | **2590** | **82,0 %** |
+
+Ramas cubiertas: 711 de 1099 (64,7 %).
+
+Si `main` cambia antes de la entrega, repetir sobre el commit definitivo.
 
 ## 2. Análisis Sonar
 
@@ -96,7 +119,7 @@ $env:SONAR_PROJECT_KEY = "<clave-del-proyecto>"
 
 ### Resultados
 
-Pendiente: aún no se ha ejecutado ningún análisis porque faltan el proyecto y el token. Al ejecutarlo, completar:
+Pendiente: aún no se ha ejecutado ningún análisis. Al 17/12/2026 el repositorio no tiene el secreto `SONAR_TOKEN` ni las variables `SONAR_ORGANIZATION` y `SONAR_PROJECT_KEY`, por lo que el paso «Análisis Sonar» del workflow se omite en cada ejecución (también en la del commit `359cb23`). Configurarlos requiere permisos de administración sobre el repositorio. Al ejecutarlo, completar:
 
 | Dato | Análisis inicial | Análisis definitivo (`main` de entrega) |
 |---|---|---|
