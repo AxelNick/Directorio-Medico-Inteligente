@@ -6,7 +6,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -32,20 +31,23 @@ import java.util.Optional;
 @Tag(name = "Autenticación", description = "Registro de médicos/pacientes, login JWT y consulta de identidad (/auth/me)")
 public class AuthController {
 
-    @Autowired
-    private JwtUtils jwtUtils;
+    private final JwtUtils jwtUtils;
 
-    @Autowired
-    private PasswordEncoder passwordEncoder;
+    private final PasswordEncoder passwordEncoder;
 
-    @Autowired
-    private MedicoService medicoService;
+    private final MedicoService medicoService;
 
-    @Autowired
-    private PacienteService pacienteService;
+    private final PacienteService pacienteService;
 
-    @Autowired
-    private UsuarioRepository usuarioRepository;
+    private final UsuarioRepository usuarioRepository;
+
+    public AuthController(JwtUtils jwtUtils, PasswordEncoder passwordEncoder, MedicoService medicoService, PacienteService pacienteService, UsuarioRepository usuarioRepository) {
+        this.jwtUtils = jwtUtils;
+        this.passwordEncoder = passwordEncoder;
+        this.medicoService = medicoService;
+        this.pacienteService = pacienteService;
+        this.usuarioRepository = usuarioRepository;
+    }
 
     @Value("${app.demo-admin-login.enabled:false}")
     private boolean demoAdminLoginEnabled;

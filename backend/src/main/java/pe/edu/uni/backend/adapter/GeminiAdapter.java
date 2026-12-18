@@ -90,16 +90,16 @@ public class GeminiAdapter implements TriageProvider {
     static final String FUERA_DE_ALCANCE = "FUERA_DE_ALCANCE";
     /** Tras un 429 con búsqueda web, se consulta sin ella durante este tiempo (el plan gratuito puede no incluirla). */
     static final Duration PAUSA_BUSQUEDA = Duration.ofHours(6);
-    private static final Pattern LINEA_BUSQUEDA = Pattern.compile("(?im)^\\s*\\**B[UÚ]SQUEDA\\**\\s*:\\s*(.+)$");
+    private static final Pattern LINEA_BUSQUEDA = Pattern.compile("(?imu)^\\s*+\\**+B[UÚ]SQUEDA\\**+\\s*+:\\s*+(.+)$");
     private static final int LARGO_ORIENTACION = 700;
     private static final int MAX_FUENTES = 5;
 
     /** Una orientación para pacientes nunca menciona fármacos ni dosis: si lo hace, se descarta. */
     private static final Pattern MEDICACION = Pattern.compile(
-            "\\d+([.,]\\d+)?\\s*(mg|mcg|µg|ml|cc|ui|gotas?|tabletas?|pastillas?|c[aá]psulas?|comprimidos?)\\b"
+            "\\d++([.,]\\d++)?+\\s*+(mg|mcg|µg|ml|cc|ui|gotas?|tabletas?|pastillas?|c[aá]psulas?|comprimidos?)\\b"
                     + "|ibuprofeno|paracetamol|acetaminof|amoxicilina|antibi[oó]tico|aspirina|naproxeno|diclofenaco"
                     + "|omeprazol|corticoide|prednison|metamizol|tramadol",
-            Pattern.CASE_INSENSITIVE);
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     private static final Map<String, Object> ESQUEMA = Map.of(
             "type", "OBJECT",
@@ -138,7 +138,7 @@ public class GeminiAdapter implements TriageProvider {
             boolean busquedaWeb) {
         this.http = http;
         this.json = json;
-        this.endpoint = URI.create(base.replaceAll("/+$", "") + "/models/" + modelo + ":generateContent");
+        this.endpoint = URI.create(sinBarrasFinales(base) + "/models/" + modelo + ":generateContent");
         this.timeout = timeout;
         this.cuota = cuota;
         this.busquedaWeb = busquedaWeb;
@@ -441,5 +441,14 @@ public class GeminiAdapter implements TriageProvider {
             }
         }
         return List.copyOf(lista);
+    }
+
+    /** Quita las barras finales sin usar una expresión regular (evita el backtracking de "/+$"). */
+    private static String sinBarrasFinales(String texto) {
+        int fin = texto.length();
+        while (fin > 0 && texto.charAt(fin - 1) == '/') {
+            fin--;
+        }
+        return texto.substring(0, fin);
     }
 }

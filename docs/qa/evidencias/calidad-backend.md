@@ -122,19 +122,21 @@ $env:SONAR_PROJECT_KEY = "<clave-del-proyecto>"
 
 ### Resultados
 
-Pendiente: no hay un análisis CI completado. La ejecución del 18/12/2026 confirmó que SonarCloud tiene **Automatic Analysis** habilitado, lo que rechaza un segundo análisis desde CI. Hasta que Automatic Analysis se desactive, el paso «Análisis Sonar» permanece optativo y se omite; configurar las variables y el secreto requiere permisos de administración sobre el repositorio. Al completar el primer análisis, completar:
+Análisis completado desde GitHub Actions sobre `main`, commit `038a101` (ejecución n.º 49 del workflow `Calidad del backend (JaCoCo y Sonar)`), el 17/12/2026 (18/12 en UTC), con Automatic Analysis desactivado y `SONAR_CI_ANALYSIS_ENABLED=true`. El código fuente no cambió entre `359cb23` (medición de JaCoCo) y `038a101`: solo cambiaron el workflow de Sonar y documentación.
 
-| Dato | Análisis inicial | Análisis definitivo (`main` de entrega) |
+| Dato | Análisis inicial (`038a101`) | Análisis definitivo (`main` de entrega) |
 |---|---|---|
-| Fecha y commit | | |
-| Enlace al panel | | |
-| Quality Gate | | |
-| Cobertura importada | | |
-| Bugs | | |
-| Vulnerabilidades | | |
-| Security hotspots | | |
-| Code smells | | |
-| Duplicación | | |
+| Fecha y commit | 17/12/2026 (18/12 UTC), `038a101` | Repetir tras integrar las correcciones |
+| Enlace al panel | [Panel de Sonar](https://sonarcloud.io/project/overview?id=AxelNick_Directorio-Medico-Inteligente) | |
+| Quality Gate | Aprobado | |
+| Cobertura importada | 76,9 % (líneas y ramas) | |
+| Bugs (Reliability) | 18 (severidad media), calificación C | |
+| Vulnerabilidades (Security) | 1 (severidad alta), calificación D | |
+| Security hotspots | 0, revisión A | |
+| Code smells (Maintainability) | 9, calificación A | |
+| Duplicación | 0,0 % | |
+
+La cobertura de Sonar (76,9 %) y la de JaCoCo (82,0 % de líneas) son la misma medición: Sonar combina líneas y ramas, (2124 + 711) / (2590 + 1099) = 76,9 %. Hay 20 issues abiertos; las tarjetas suman 28 porque los 8 casos de inyección por campo cuentan como fiabilidad y como mantenibilidad.
 
 ### Hallazgos y correcciones
 
@@ -142,4 +144,11 @@ Cada responsable corrige los hallazgos de su módulo; Ariel atiende los del back
 
 | Hallazgo | Severidad | Archivo | Responsable | Estado |
 |---|---|---|---|---|
-| | | | | |
+| Desactivar la protección CSRF de Spring Security (antiguo hotspot) | Alta | `SecurityConfig.java` (L45) | Sin asignar | Por revisar en Sonar: API sin estado con JWT y sesión `STATELESS`, decisión documentada en el código |
+| Inyección por campo: usar inyección por constructor (8) | Media | `AuthController.java`, `JwtAuthFilter.java`, `SecurityConfig.java` | Axel Alberto Reyes Baldeon / sin asignar | Corregido en la rama `fix/sonar-hallazgos` (pendiente de integrar y reanalizar) |
+| Expresión regular con backtracking sobre barras finales (3) | Media | `GeminiAdapter.java` (L141), `GeminiEmbeddings.java` (L52), `SupabaseFotoStorage.java` (L23) | Sin asignar | Corregido en la rama `fix/sonar-hallazgos` (método `sinBarrasFinales`) |
+| Expresiones regulares con backtracking (2) y sin bandera Unicode (2) | Media | `GeminiAdapter.java` (L93, L98, L102) | Sin asignar | Corregido en la rama `fix/sonar-hallazgos` (cuantificadores posesivos y `UNICODE_CASE`) |
+| Expresión regular con backtracking (validación de correo) | Media | `MedicoService.java` (L54) | Sin asignar | Abierto |
+| Expresión regular con backtracking (clase de prueba) | Media | `IntegracionSeguridadYSwaggerTest.java` (L166) | Sin asignar | Abierto |
+| Arreglo dentro de un record: sobrescribir `equals`, `hashCode` y `toString` | Media | `MemoriaTriage.java` (L44) | Sin asignar | Abierto |
+| Un issue de mantenibilidad adicional (no figura en el listado exportado) | Por confirmar | Ver pestaña Issues de Sonar | Sin asignar | Abierto |
