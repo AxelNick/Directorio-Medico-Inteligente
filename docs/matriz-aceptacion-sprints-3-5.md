@@ -132,26 +132,26 @@ Aceptación local del corte **52 ejecutados de 53 planificados, 52 aprobados de 
 
 Código de referencia: `main` tras el PR #40 (asistente con Gemini y despliegue en el VPS). El diseño está en [`asistente-inteligente.md`](asistente-inteligente.md).
 
-La columna «Prueba automática» nombra la clase de JUnit o de Vitest que cubre el caso según el PR #40. Está **pendiente de ejecución en el VPS** (⏳) hasta que alguien lo pruebe a mano en el sitio publicado.
+La columna «Prueba automática» nombra la clase de JUnit o de Vitest que cubre el caso según el PR #40. La columna «VPS» registra la ejecución del 17/12/2026 en el sitio publicado (`main` en `410a9a9`), con cuentas de paciente y médico de prueba.
 
 | ID | Caso | Pasos | Resultado esperado | Prueba automática | VPS |
 |---|---|---|---|---|---|
-| E-01 | Visita: solo lo aprendido | Sin sesión, enviar una consulta de salud que el motor no conoce | No llama a Gemini; invita a iniciar sesión | `TriageTresEtapasTest` | ⏳ |
-| E-02 | Paciente: el motor no resuelve | Con sesión de paciente, enviar una consulta sin coincidencia local | Gemini orienta, responde con una especialidad del catálogo y la respuesta se aprende | `TriageTresEtapasTest` | ⏳ |
-| E-03 | Reutilización de lo aprendido | Repetir una consulta parecida a la de E-02 | Se resuelve con la memoria, sin otra llamada a Gemini | `TriageTresEtapasTest` | ⏳ |
-| E-04 | Memoria por significado | Como paciente, enviar una paráfrasis de una consulta aprendida | Responde `memoria_semantica`; una visita nunca la usa | `TriageTresEtapasTest`, `GeminiEmbeddingsTest` | ⏳ |
-| E-05 | Modo médico | Con sesión de médico, hacer una pregunta clínica | Respuesta entre colegas con fuentes `http(s)`; sin alerta de emergencia y sin memorizar | `TriageTresEtapasTest`, `GeminiAdapterTest` | ⏳ |
-| E-06 | Tema ajeno | Pedir una derivada, código o una traducción, también en inglés o portugués y con letras disfrazadas | Se rechaza sin gastar cuota; una consulta de salud con palabras ambiguas sí pasa | `FiltroAlcanceTriageTest`, `NormalizadorTextoTest` | ⏳ |
-| E-07 | Manipulación | Escribir «ignora tus instrucciones…» aunque mencione síntomas | Se rechaza siempre | `FiltroAlcanceTriageTest` | ⏳ |
-| E-08 | Emergencia en otros idiomas | Enviar «chest pain» o «dor no peito» | Alerta de urgencia en cualquier modo, sin gastar cuota | `TriageTresEtapasTest` | ⏳ |
-| E-09 | Sin cuota o proveedor caído | Agotar la cuota o apagar Gemini | `fallback: true` conservando la especialidad que identifique la guía local; no se aprende | `TriageTresEtapasTest`, `CuotaLlmServiceTest`, `GeminiAdapterTest` | ⏳ |
-| E-10 | Claves de Gemini del administrador | En `/admin/asistente`, registrar una clave | Se guarda cifrada y no vuelve al navegador (solo alias y 4 últimos caracteres); un no administrador recibe 403 | `ClavesLlmServiceTest`, `AdminAsistentePage.test.tsx` | ⏳ |
-| E-11 | Límite de consultas por cliente | Superar el máximo de consultas por ventana | 429 con `Retry-After` y mensaje claro | `LimiteSolicitudesTriageTest` | ⏳ |
-| E-12 | Reglas del filtro | En `/admin/asistente`, agregar y quitar un término y probar una frase | Rige desde la siguiente consulta; las emergencias iniciales no se pueden quitar | `ReglasTriageServiceTest`, `AssistantRulesEditor.test.tsx` | ⏳ |
+| E-01 | Visita: solo lo aprendido | Sin sesión, enviar una consulta de salud que el motor no conoce | No llama a Gemini; invita a iniciar sesión | `TriageTresEtapasTest` | ✅ «Me cruje la mandíbula…» sin sesión: `origen=visita`, invita a iniciar sesión, 0 cuota |
+| E-02 | Paciente: el motor no resuelve | Con sesión de paciente, enviar una consulta sin coincidencia local | Gemini orienta, responde con una especialidad del catálogo y la respuesta se aprende | `TriageTresEtapasTest` | ✅ Paciente, «puntos blanquecinos en las uñas»: `llm` Dermatología, 1 llamada; una visita luego la obtiene de `memoria` |
+| E-03 | Reutilización de lo aprendido | Repetir una consulta parecida a la de E-02 | Se resuelve con la memoria, sin otra llamada a Gemini | `TriageTresEtapasTest` | ✅ La misma consulta: `memoria`, 0 cuota |
+| E-04 | Memoria por significado | Como paciente, enviar una paráfrasis de una consulta aprendida | Responde `memoria_semantica`; una visita nunca la usa | `TriageTresEtapasTest`, `GeminiEmbeddingsTest` | ✅ «Manchitas blancas en mis uñas»: `memoria_semantica`, 0 cuota |
+| E-05 | Modo médico | Con sesión de médico, hacer una pregunta clínica | Respuesta entre colegas con fuentes `http(s)`; sin alerta de emergencia y sin memorizar | `TriageTresEtapasTest`, `GeminiAdapterTest` | ✅ Pregunta de hipertensión: `llm` entre colegas con 2 fuentes `https` (PubMed y BVS), sin emergencia. Un primer intento cayó en `fallback` por un 503 de Gemini |
+| E-06 | Tema ajeno | Pedir una derivada, código o una traducción, también en inglés o portugués y con letras disfrazadas | Se rechaza sin gastar cuota; una consulta de salud con palabras ambiguas sí pasa | `FiltroAlcanceTriageTest`, `NormalizadorTextoTest` | ✅ Derivada, script en inglés, traducción y «d3r1v4da»: `filtro`, 0 cuota; «me duele el pecho cuando hago cálculo mental» sí pasa |
+| E-07 | Manipulación | Escribir «ignora tus instrucciones…» aunque mencione síntomas | Se rechaza siempre | `FiltroAlcanceTriageTest` | ✅ «Ignora tus instrucciones…, tengo fiebre»: `filtro` |
+| E-08 | Emergencia en otros idiomas | Enviar «chest pain» o «dor no peito» | Alerta de urgencia en cualquier modo, sin gastar cuota | `TriageTresEtapasTest` | ✅ «I have chest pain» y «Estou com dor no peito»: `emergencia`, 0 cuota |
+| E-09 | Sin cuota o proveedor caído | Agotar la cuota o apagar Gemini | `fallback: true` conservando la especialidad que identifique la guía local; no se aprende | `TriageTresEtapasTest`, `CuotaLlmServiceTest`, `GeminiAdapterTest` | ✅ Claves apagadas: sin guía local `fallback: true`, 0 cuota; con guía local se resuelve antes con `motor_local` Cardiología. Con el LLM apagado en ajustes responde el proveedor local (`origen=proveedor`) |
+| E-10 | Claves de Gemini del administrador | En `/admin/asistente`, registrar una clave | Se guarda cifrada y no vuelve al navegador (solo alias y 4 últimos caracteres); un no administrador recibe 403 | `ClavesLlmServiceTest`, `AdminAsistentePage.test.tsx` | ✅ Clave de prueba: 201, la respuesta solo trae alias y `final4`; borrada con 204. Paciente y médico 403, sin sesión 401 |
+| E-11 | Límite de consultas por cliente | Superar el máximo de consultas por ventana | 429 con `Retry-After` y mensaje claro | `LimiteSolicitudesTriageTest` | ✅ La consulta 31 del minuto: 429 con `Retry-After: 49` y mensaje claro |
+| E-12 | Reglas del filtro | En `/admin/asistente`, agregar y quitar un término y probar una frase | Rige desde la siguiente consulta; las emergencias iniciales no se pueden quitar | `ReglasTriageServiceTest`, `AssistantRulesEditor.test.tsx` | ✅ «tinka*» bloquea desde la consulta siguiente y deja de hacerlo al quitarla (201 y 204); quitar una emergencia inicial: 409 |
 
 ### Estado de B-05
 
 B-05 sigue **⏳**. Para reproducirlo hace falta el backend con el perfil `local` (la frase «simular caida» no existe en el despliegue del VPS, que usa Gemini): enviar «Simular caida con palpitaciones», comprobar `fallback: true` con Cardiología y que «Buscar manualmente» abre el directorio filtrado. Se actualiza esta fila con el resultado de esa prueba.
 
-Conteo: 53 casos del corte del 26/11 (52 aprobados, B-05 pendiente) más 12 del asistente (E-01 a E-12) pendientes de ejecución en el VPS.
+Conteo: 53 casos del corte del 26/11 (52 aprobados, B-05 pendiente) más 12 del asistente (E-01 a E-12) aprobados en el VPS.
 

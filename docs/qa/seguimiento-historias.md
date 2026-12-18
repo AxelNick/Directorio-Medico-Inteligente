@@ -20,7 +20,7 @@ Este archivo sustituye el seguimiento externo y centraliza el estado verificable
 
 | Identificador | Historia de usuario | Sprint | Estado | Responsable | PR / Commit | Evidencia |
 | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
-| **US-1.1** | Inicialización del Proyecto, Infraestructura e Integración Base | 1 | En revisión | Gustavo / Dylan | Rama `feature/backend-admin-y-documentacion` *(pendiente consolidación final de despliegue)* | [`docs/entorno-local-postgres.md`](../entorno-local-postgres.md), [`docs/wbs.md`](../wbs.md) |
+| **US-1.1** | Inicialización del Proyecto, Infraestructura e Integración Base | 1 | En revisión | Gustavo / Dylan | Rama `feature/backend-admin-y-documentacion`. Despliegue: PR #40 (`0e5ba7c`) con `compose.uni.yml`, `DEPLOYMENT.md` y `scripts/abrir-vps.ps1`; publicado en el VPS con `main` en `410a9a9` | [`docs/entorno-local-postgres.md`](../entorno-local-postgres.md), [`docs/wbs.md`](../wbs.md), [`DEPLOYMENT.md`](../../DEPLOYMENT.md), [`vps.md`](vps.md) |
 | **US-ADM-04** | Visualización de Auditoría AOP | 1 | En revisión | Dylan | Rama `feature/backend-admin-y-documentacion` | [`evidencias/swagger-y-backend-admin.md`](evidencias/swagger-y-backend-admin.md), `IdentidadYContactoIntegracionTest` |
 | **US-MED-01** | Registro y Autenticación JWT de Médicos | 2 | En revisión | Dylan | Rama `feature/backend-admin-y-documentacion` | [`evidencias/swagger-y-backend-admin.md`](evidencias/swagger-y-backend-admin.md), `IntegracionSeguridadYSwaggerTest` |
 | **US-ADM-01** | Autenticación con Privilegios (`ROLE_ADMIN`) | 2 | En revisión | Dylan | Rama `feature/backend-admin-y-documentacion` | [`evidencias/swagger-y-backend-admin.md`](evidencias/swagger-y-backend-admin.md), `ResenaUnicaYConfigSeguraTest` |
