@@ -50,9 +50,10 @@ Prueba manual de Axel con el backend en el perfil `local` y `npm run dev:api`, c
 | 4 | Contacto vacío y guardar | Guarda |
 | 5 | Cambiar el nombre y guardar | Aviso de que el perfil volvió a revisión; insignia «Pendiente de revisión» |
 
+## B-05 con la API real (17/12/2026)
+
+Prueba manual de Axel con el perfil `local`: [captura](b05-fallback-cardiologia.png) del fallback con Cardiología y el botón «Buscar manualmente».
+
 ## Pendiente de registrar
 
-B-05 se ejecutó con el perfil local el 17/12/2026: [captura](b05-fallback-cardiologia.png) del fallback con Cardiología y el botón «Buscar manualmente».
-
-
-- Capturas de las pantallas con la API real.
+- Capturas de las pantallas con la API real, incluidas las del contacto público.
