@@ -151,6 +151,6 @@ La columna «Prueba automática» nombra la clase de JUnit o de Vitest que cubre
 
 ### Estado de B-05
 
-B-05 queda **✅ con API real el 17/12/2026**. Lo ejecutó Axel con el backend en el perfil `local` y `npm run dev:api` (indicador «API real · desarrollo»): con «Simular caida con palpitaciones» el asistente mostró el aviso de no disponible con Cardiología y «Buscar manualmente» abrió el directorio filtrado. Es un reporte de la prueba manual; no hay captura adjunta. La frase «simular caida» solo existe en el perfil `local`, no en el VPS, que usa Gemini.
+B-05 queda **✅ con API real el 17/12/2026**. Lo ejecutó Axel con el backend en el perfil `local` y `npm run dev:api` (indicador «API real · desarrollo»): con «Simular caida con palpitaciones» el asistente mostró el aviso de no disponible con Cardiología y «Buscar manualmente» abrió el directorio filtrado. Evidencia: [captura](qa/evidencias/b05-fallback-cardiologia.png). La frase «simular caida» solo existe en el perfil `local`, no en el VPS, que usa Gemini.
 
 Conteo: 53 casos del corte del 26/11, todos aprobados con B-05, más 12 del asistente (E-01 a E-12) aprobados en el VPS.

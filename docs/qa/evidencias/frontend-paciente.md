@@ -40,7 +40,7 @@ Dependencias relevantes: `react-router-dom` 7.18.8, `vite` 7.3.8, `vitest` 5.1.2
 
 ## Pendiente de registrar
 
-B-05 se ejecutó con el perfil local el 17/12/2026 (ver la matriz).
+B-05 se ejecutó con el perfil local el 17/12/2026: [captura](b05-fallback-cardiologia.png) del fallback con Cardiología y el botón «Buscar manualmente».
 
 
 - Prueba con la API real de guardar contacto válido e inválido y de la vuelta a revisión del perfil.
