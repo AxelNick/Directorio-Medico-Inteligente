@@ -40,15 +40,17 @@ Dependencias relevantes: `react-router-dom` 7.18.8, `vite` 7.3.8, `vitest` 5.1.2
 
 ## Contacto público con la API real (17/12/2026)
 
-Prueba manual de Axel con el backend en el perfil `local` y `npm run dev:api`, con un médico de prueba aprobado. Es un reporte de la prueba; no hay capturas.
+Prueba manual de Axel con el backend en el perfil `local` y `npm run dev:api`, con un médico de prueba aprobado. Los casos 1 y 3 tienen captura; los demás son reporte de la prueba.
 
 | # | Acción en `/medico` | Resultado |
 | --- | --- | --- |
-| 1 | Contacto `+51 1 555 0100` y guardar | Guarda con «Perfil guardado correctamente» |
+| 1 | Contacto `+51 1 555 0100` y guardar | Guarda con «Perfil guardado correctamente» ([captura](contacto-guardado.png)) |
 | 2 | Contacto `consultorio@clinica.pe` y guardar | Guarda |
-| 3 | Contacto `Consultorio piso 3` y guardar | No guarda; muestra «El contacto debe ser un teléfono o un correo válido.» |
+| 3 | Contacto `Consultorio piso 3` y guardar | No guarda; muestra «El contacto debe ser un teléfono o un correo válido.» ([captura](contacto-invalido.png)) |
 | 4 | Contacto vacío y guardar | Guarda |
 | 5 | Cambiar el nombre y guardar | Aviso de que el perfil volvió a revisión; insignia «Pendiente de revisión» |
+
+Panel del administrador con el médico de prueba en «Pendiente de revisión»: [captura](moderacion-medico-pendiente.png).
 
 ## B-05 con la API real (17/12/2026)
 
@@ -56,4 +58,4 @@ Prueba manual de Axel con el perfil `local`: [captura](b05-fallback-cardiologia.
 
 ## Pendiente de registrar
 
-- Capturas de las pantallas con la API real, incluidas las del contacto público.
+- Capturas de los casos 2, 4 y 5 del contacto (correo, vacío y vuelta a revisión).
