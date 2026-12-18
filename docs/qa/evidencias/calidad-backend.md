@@ -89,7 +89,7 @@ Se usa SonarQube Cloud (`https://sonarcloud.io`), gratuito para repositorios pú
 ### Configuración en el repositorio
 
 - `backend/pom.xml`: propiedades `sonar.*` y versión fija de `sonar-maven-plugin`. La organización y la clave del proyecto se leen de las variables de entorno `SONAR_ORGANIZATION` y `SONAR_PROJECT_KEY`.
-- `.github/workflows/sonar.yml`: ejecuta `verify`, publica el reporte de JaCoCo y, si existe el secreto `SONAR_TOKEN`, envía el análisis.
+- `.github/workflows/sonar.yml`: ejecuta `verify` y publica el reporte de JaCoCo. El análisis desde CI requiere el secreto `SONAR_TOKEN` y la variable `SONAR_CI_ANALYSIS_ENABLED=true`; así se evita intentar un análisis desde CI mientras SonarCloud tiene **Automatic Analysis** habilitado.
 - El token **nunca** se escribe en el repositorio: solo vive como secreto de GitHub o como variable de entorno local.
 
 ### Puesta en marcha (una sola vez)
@@ -100,7 +100,10 @@ Se usa SonarQube Cloud (`https://sonarcloud.io`), gratuito para repositorios pú
 4. En *My Account → Security*, generar un token.
 5. En GitHub, *Settings → Secrets and variables → Actions* del repositorio:
    - secreto `SONAR_TOKEN`;
-   - variables `SONAR_ORGANIZATION` y `SONAR_PROJECT_KEY`.
+   - variables `SONAR_ORGANIZATION` y `SONAR_PROJECT_KEY`;
+   - variable `SONAR_CI_ANALYSIS_ENABLED` con valor `true` (solo después de desactivar **Automatic Analysis**).
+
+Si **Automatic Analysis** permanece habilitado, deja `SONAR_CI_ANALYSIS_ENABLED` sin configurar: el job seguirá validando y publicando JaCoCo, y SonarCloud continuará con su análisis automático.
 
 Los pasos 2 y 5 requieren permisos de administración sobre el repositorio.
 
@@ -119,7 +122,7 @@ $env:SONAR_PROJECT_KEY = "<clave-del-proyecto>"
 
 ### Resultados
 
-Pendiente: aún no se ha ejecutado ningún análisis. Al 17/12/2026 el repositorio no tiene el secreto `SONAR_TOKEN` ni las variables `SONAR_ORGANIZATION` y `SONAR_PROJECT_KEY`, por lo que el paso «Análisis Sonar» del workflow se omite en cada ejecución (también en la del commit `359cb23`). Configurarlos requiere permisos de administración sobre el repositorio. Al ejecutarlo, completar:
+Pendiente: no hay un análisis CI completado. La ejecución del 18/12/2026 confirmó que SonarCloud tiene **Automatic Analysis** habilitado, lo que rechaza un segundo análisis desde CI. Hasta que Automatic Analysis se desactive, el paso «Análisis Sonar» permanece optativo y se omite; configurar las variables y el secreto requiere permisos de administración sobre el repositorio. Al completar el primer análisis, completar:
 
 | Dato | Análisis inicial | Análisis definitivo (`main` de entrega) |
 |---|---|---|

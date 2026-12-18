@@ -1,7 +1,7 @@
 name: Calidad del backend (JaCoCo y Sonar)
 
 # Ejecuta las pruebas del backend, publica el reporte de JaCoCo como artefacto y,
-# si el repositorio tiene configurado SONAR_TOKEN, envía el análisis a SonarQube Cloud.
+# si el repositorio habilita el análisis desde CI, envía el análisis a SonarQube Cloud.
 # Configuración: docs/qa/evidencias/calidad-backend.md
 
 on:
@@ -51,6 +51,6 @@ jobs:
           if-no-files-found: warn
 
       - name: Análisis Sonar
-        # Sin token (por ejemplo, en un PR desde un fork) el análisis se omite sin fallar.
-        if: env.SONAR_TOKEN != ''
+        # Automatic Analysis y el análisis desde CI no pueden ejecutarse a la vez.
+        if: env.SONAR_TOKEN != '' && vars.SONAR_CI_ANALYSIS_ENABLED == 'true'
         run: sh ./mvnw -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
