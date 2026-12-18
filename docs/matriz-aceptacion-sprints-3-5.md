@@ -51,7 +51,7 @@ Estado: ✅ pasa · ❌ falla · ⏳ pendiente · — no aplica en ese modo.
 | B-02 | Emergencia | Escribir un mensaje con una señal de riesgo | Alerta prioritaria de urgencia; no se muestra sugerencia de especialidad | ✅ auto, nav | ⏳ |
 | B-03 | Emergencia sin llamar al LLM | Repetir B-02 y revisar los logs del backend | No hay llamada al proveedor externo | — | ⏳ |
 | B-04 | Proveedor caído | Provocar timeout, 429 o 5xx del proveedor | Aviso de asistente no disponible y botón "Buscar manualmente" | ✅ auto, nav | ⏳ |
-| B-05 | Fallback conserva la especialidad | Fallback en el que el backend sí entrega una especialidad válida | "Buscar manualmente" abre el directorio filtrado por ella | ✅ auto, nav | ⏳ |
+| B-05 | Fallback conserva la especialidad | Fallback en el que el backend sí entrega una especialidad válida | "Buscar manualmente" abre el directorio filtrado por ella | ✅ auto, nav | ✅ 17/12/2026 |
 | B-06 | Mensaje inválido | Enviar un mensaje vacío o de más de 1000 caracteres | 400 con mensaje; el chat no se bloquea | ✅ auto (solo mensaje vacío) | ⏳ |
 | B-07 | Solo orienta | Revisar varias respuestas del asistente | No diagnostica, no receta ni recomienda tratamientos | — | ⏳ |
 | B-08 | Síntomas fuera de URL y logs | Enviar un mensaje y revisar la solicitud y los logs | El texto viaja en el cuerpo del POST y no aparece completo en logs | — | ⏳ |
@@ -151,7 +151,6 @@ La columna «Prueba automática» nombra la clase de JUnit o de Vitest que cubre
 
 ### Estado de B-05
 
-B-05 sigue **⏳**. Para reproducirlo hace falta el backend con el perfil `local` (la frase «simular caida» no existe en el despliegue del VPS, que usa Gemini): enviar «Simular caida con palpitaciones», comprobar `fallback: true` con Cardiología y que «Buscar manualmente» abre el directorio filtrado. Se actualiza esta fila con el resultado de esa prueba.
+B-05 queda **✅ con API real el 17/12/2026**. Lo ejecutó Axel con el backend en el perfil `local` y `npm run dev:api` (indicador «API real · desarrollo»): con «Simular caida con palpitaciones» el asistente mostró el aviso de no disponible con Cardiología y «Buscar manualmente» abrió el directorio filtrado. Evidencia: [captura](qa/evidencias/b05-fallback-cardiologia.png). La frase «simular caida» solo existe en el perfil `local`, no en el VPS, que usa Gemini.
 
-Conteo: 53 casos del corte del 26/11 (52 aprobados, B-05 pendiente) más 12 del asistente (E-01 a E-12) aprobados en el VPS.
-
+Conteo: 53 casos del corte del 26/11, todos aprobados con B-05, más 12 del asistente (E-01 a E-12) aprobados en el VPS.
