@@ -38,10 +38,21 @@ Tras los PR #32, #34, #36 y #37, en `frontend/` con `npm ci`:
 
 Dependencias relevantes: `react-router-dom` 7.18.8, `vite` 7.3.8, `vitest` 5.1.2.
 
+## Contacto público con la API real (17/12/2026)
+
+Prueba manual de Axel con el backend en el perfil `local` y `npm run dev:api`, con un médico de prueba aprobado. Es un reporte de la prueba; no hay capturas.
+
+| # | Acción en `/medico` | Resultado |
+| --- | --- | --- |
+| 1 | Contacto `+51 1 555 0100` y guardar | Guarda con «Perfil guardado correctamente» |
+| 2 | Contacto `consultorio@clinica.pe` y guardar | Guarda |
+| 3 | Contacto `Consultorio piso 3` y guardar | No guarda; muestra «El contacto debe ser un teléfono o un correo válido.» |
+| 4 | Contacto vacío y guardar | Guarda |
+| 5 | Cambiar el nombre y guardar | Aviso de que el perfil volvió a revisión; insignia «Pendiente de revisión» |
+
 ## Pendiente de registrar
 
 B-05 se ejecutó con el perfil local el 17/12/2026: [captura](b05-fallback-cardiologia.png) del fallback con Cardiología y el botón «Buscar manualmente».
 
 
-- Prueba con la API real de guardar contacto válido e inválido y de la vuelta a revisión del perfil.
 - Capturas de las pantallas con la API real.
