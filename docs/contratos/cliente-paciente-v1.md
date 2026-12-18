@@ -51,6 +51,21 @@ Los endpoints anteriores (`/auth/**`, `/medicos/me/**`, `/especialidades`, `/adm
 - Errores: `400` mensaje vacío o demasiado largo; `429` si el cliente supera el límite de consultas (cabecera `Retry-After`); `5xx`/red se muestran como «Buscar manualmente».
 - La sugerencia enlaza a `/directorio?especialidadId=<id>`.
 
+### Campos que agrega el asistente de tres etapas
+
+La respuesta puede traer, además, estos campos. Todos son opcionales para el cliente (`api.ts` los declara con `?`) y el cliente no depende de ellos para decidir la alerta ni el fallback.
+
+| Campo | Valores | Uso en la interfaz |
+| --- | --- | --- |
+| `modo` | `visita`, `paciente`, `medico` | Lo decide el backend con la sesión (JWT opcional). El cliente solo cambia el saludo de la página y, en `medico`, muestra las fuentes en lugar de la especialidad sugerida. |
+| `recomendacion` | texto o `null` | Cierre que invita a sacar una cita con un médico. Se muestra debajo de la orientación, salvo en emergencias. |
+| `fuentes` | `[{ titulo, url }]` | Solo en modo `medico`. El cliente muestra únicamente enlaces `http(s)`, abiertos con `rel="noopener noreferrer"`. |
+| `origen` | `emergencia`, `filtro`, `motor_local`, `memoria`, `memoria_semantica`, `llm`, `proveedor`, `visita`, `fallback` | Informativo (demostración y pruebas). El cliente no lo interpreta. |
+
+- `POST /api/v1/triages` sigue siendo público. Con `Authorization`, el backend responde en modo `paciente` o `medico` según el rol; sin sesión, en modo `visita`, que nunca consume cuota del LLM.
+- Detalle del motor, la memoria y la pantalla del administrador: [`docs/asistente-inteligente.md`](../asistente-inteligente.md).
+- Las rutas de configuración (`/api/v1/admin/triage/...`) son solo de `ROLE_ADMIN` y las consume `AdminAsistentePage`; no forman parte del contrato del paciente.
+
 ## Reseñas (Sprint 5)
 
 | Método y ruta | Acceso | Cuerpo / respuesta |
