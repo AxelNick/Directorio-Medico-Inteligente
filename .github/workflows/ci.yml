@@ -1,0 +1,50 @@
+name: CI del frontend
+
+# Revisa cada PR y cada push a main: lint, compilación, pruebas unitarias y pruebas del modo demo.
+# Las pruebas del backend ya corren en sonar.yml (mvnw clean verify con JaCoCo).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Compilar
+        run: npm run build
+
+      - name: Pruebas unitarias (Vitest)
+        run: npm run test
+
+      - name: Pruebas del modo demo
+        run: npm run test:demo
+
+      - name: Auditoría de dependencias de producción
+        run: npm audit --omit=dev
